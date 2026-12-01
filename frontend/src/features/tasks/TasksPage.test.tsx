@@ -16,6 +16,9 @@ vi.mock('../../lib/api-client', async () => {
     createTask: vi.fn(),
     updateTask: vi.fn(),
     deleteTask: vi.fn(),
+    fetchActiveTimer: vi.fn(),
+    startTimer: vi.fn(),
+    stopTimer: vi.fn(),
   };
 });
 
@@ -54,6 +57,7 @@ function renderTasksPage() {
 describe('TasksPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(apiClient.fetchActiveTimer).mockResolvedValue(null);
     vi.mocked(apiClient.fetchTasks).mockResolvedValue({
       items: [SAMPLE_TASK],
       meta: { page: 1, limit: 10, total: 1, totalPages: 1 },
@@ -121,6 +125,44 @@ describe('TasksPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete Task' }));
     await waitFor(() => {
       expect(apiClient.deleteTask).toHaveBeenCalledWith('task-1');
+    });
+  });
+
+  it('starts a timer on a task and disables start on completed tasks', async () => {
+    vi.mocked(apiClient.fetchTasks).mockResolvedValue({
+      items: [
+        SAMPLE_TASK,
+        {
+          ...SAMPLE_TASK,
+          id: 'task-completed',
+          title: 'Completed task',
+          status: 'COMPLETED',
+        },
+      ],
+      meta: { page: 1, limit: 10, total: 2, totalPages: 1 },
+    });
+    vi.mocked(apiClient.startTimer).mockResolvedValue({
+      id: 'log-1',
+      taskId: 'task-1',
+      taskTitle: 'Finalize API documentation',
+      startedAt: new Date().toISOString(),
+      endedAt: null,
+      notes: null,
+    });
+
+    renderTasksPage();
+    await screen.findByText('Finalize API documentation');
+
+    const completedStartBtn = screen.getByRole('button', {
+      name: 'Start timer for Completed task',
+    });
+    expect(completedStartBtn).toBeDisabled();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Start timer for Finalize API documentation' }),
+    );
+    await waitFor(() => {
+      expect(apiClient.startTimer).toHaveBeenCalledWith({ taskId: 'task-1' });
     });
   });
 });

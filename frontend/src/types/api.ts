@@ -102,3 +102,41 @@ export interface PaginatedResponse<T> {
   items: T[];
   meta: PaginationMeta;
 }
+
+export interface ActiveTimerDto {
+  id: string;
+  taskId: string;
+  taskTitle: string;
+  startedAt: string;
+  elapsedSeconds: number;
+  notes: string | null;
+}
+
+export interface StartedTimerDto {
+  id: string;
+  taskId: string;
+  taskTitle: string;
+  startedAt: string;
+  endedAt: null;
+  notes: string | null;
+}
+
+export interface StoppedTimerDto {
+  id: string;
+  taskId: string;
+  taskTitle: string;
+  startedAt: string;
+  endedAt: string;
+  durationSeconds: number;
+  notes: string | null;
+  taskTotalTrackedSeconds: number;
+}
+
+export interface StartTimerPayload {
+  taskId: string;
+  notes?: string | null;
+}
+
+export interface StopTimerPayload {
+  notes?: string | null;
+}

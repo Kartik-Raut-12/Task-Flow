@@ -1,6 +1,7 @@
-import { Bell, Menu, Timer } from 'lucide-react';
+import { Bell, Menu } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../features/auth/auth-context';
+import { ActiveTimerBar } from '../../features/time-tracking/ActiveTimerBar';
 import { Badge } from '../ui';
 
 interface TopBarProps {
@@ -22,11 +23,7 @@ export function TopBar({ onOpenMobileNav }: TopBarProps) {
           <Menu className="h-5 w-5" />
         </button>
 
-        {/* Active timer bar slot (wired in Phase 6) */}
-        <div className="hidden sm:flex items-center gap-2 rounded-xl border border-slate-800/90 bg-slate-900/70 px-3 py-1.5 text-xs text-slate-400">
-          <Timer className="h-3.5 w-3.5 text-slate-500" />
-          <span>No active timer</span>
-        </div>
+        <ActiveTimerBar />
       </div>
 
       <div className="flex items-center gap-3">

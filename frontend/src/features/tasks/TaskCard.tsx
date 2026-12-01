@@ -1,7 +1,8 @@
-import { Calendar, Clock, Eye, Pencil, Trash2 } from 'lucide-react';
+import { Calendar, Clock, Eye, Pencil, Play, Square, Trash2 } from 'lucide-react';
 import { Badge, Button, Card, CardContent } from '../../components/ui';
-import { formatDurationHuman } from '../../lib/utils';
+import { formatDurationHms, formatDurationHuman } from '../../lib/utils';
 import type { TaskDto, TaskPriority, TaskStatus } from '../../types/api';
+import { useElapsedSeconds } from '../time-tracking/useTimeTracking';
 
 const STATUS_BADGE: Record<TaskStatus, { label: string; variant: 'neutral' | 'indigo' | 'emerald' }> =
   {
@@ -19,7 +20,12 @@ const PRIORITY_BADGE: Record<TaskPriority, { label: string; variant: 'neutral' |
 
 export interface TaskCardProps {
   task: TaskDto;
+  activeTimerStartedAt?: string | null;
+  hasOtherActiveTimer?: boolean;
+  isTimerMutating?: boolean;
   isUpdatingStatus: boolean;
+  onStartTimer: (taskId: string) => void;
+  onStopTimer: () => void;
   onStatusChange: (taskId: string, status: TaskStatus) => void;
   onView: (taskId: string) => void;
   onEdit: (task: TaskDto) => void;
@@ -28,14 +34,35 @@ export interface TaskCardProps {
 
 export function TaskCard({
   task,
+  activeTimerStartedAt = null,
+  hasOtherActiveTimer = false,
+  isTimerMutating = false,
   isUpdatingStatus,
+  onStartTimer,
+  onStopTimer,
   onStatusChange,
   onView,
   onEdit,
   onDelete,
 }: TaskCardProps) {
+  const isTracking = Boolean(activeTimerStartedAt) || task.isTracking;
+  const liveElapsed = useElapsedSeconds(isTracking ? activeTimerStartedAt : null);
+
+  const startDisabledReason =
+    task.status === 'COMPLETED'
+      ? 'Reopen completed task before tracking time'
+      : hasOtherActiveTimer
+        ? 'Stop the currently running timer first'
+        : undefined;
+
   return (
-    <Card className="transition-colors hover:border-slate-700/90">
+    <Card
+      className={
+        isTracking
+          ? 'border-emerald-500/40 bg-slate-900/90 transition-colors'
+          : 'transition-colors hover:border-slate-700/90'
+      }
+    >
       <CardContent className="p-5 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 flex-1 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
@@ -45,7 +72,12 @@ export function TaskCard({
             <Badge variant={PRIORITY_BADGE[task.priority].variant}>
               {PRIORITY_BADGE[task.priority].label}
             </Badge>
-            {task.isTracking && <Badge variant="indigo">Tracking</Badge>}
+            {isTracking && (
+              <Badge variant="emerald">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                Tracking {activeTimerStartedAt ? formatDurationHms(liveElapsed) : ''}
+              </Badge>
+            )}
           </div>
 
           <button
@@ -75,17 +107,44 @@ export function TaskCard({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 sm:flex-col sm:items-end">
-          <select
-            aria-label={`Change status for ${task.title}`}
-            value={task.status}
-            disabled={isUpdatingStatus}
-            onChange={(e) => onStatusChange(task.id, e.target.value as TaskStatus)}
-            className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs font-medium text-slate-200 focus:border-indigo-500 focus:outline-none disabled:opacity-50"
-          >
-            <option value="PENDING">Pending</option>
-            <option value="IN_PROGRESS">In Progress</option>
-            <option value="COMPLETED">Completed</option>
-          </select>
+          <div className="flex items-center gap-2">
+            {isTracking ? (
+              <Button
+                variant="danger"
+                size="sm"
+                aria-label={`Stop timer for ${task.title}`}
+                isLoading={isTimerMutating}
+                onClick={onStopTimer}
+              >
+                <Square className="h-3 w-3 fill-current" />
+                Stop
+              </Button>
+            ) : (
+              <Button
+                variant="primary"
+                size="sm"
+                aria-label={`Start timer for ${task.title}`}
+                title={startDisabledReason}
+                disabled={Boolean(startDisabledReason) || isTimerMutating}
+                onClick={() => onStartTimer(task.id)}
+              >
+                <Play className="h-3 w-3 fill-current" />
+                Start
+              </Button>
+            )}
+
+            <select
+              aria-label={`Change status for ${task.title}`}
+              value={task.status}
+              disabled={isUpdatingStatus}
+              onChange={(e) => onStatusChange(task.id, e.target.value as TaskStatus)}
+              className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs font-medium text-slate-200 focus:border-indigo-500 focus:outline-none disabled:opacity-50"
+            >
+              <option value="PENDING">Pending</option>
+              <option value="IN_PROGRESS">In Progress</option>
+              <option value="COMPLETED">Completed</option>
+            </select>
+          </div>
 
           <div className="flex items-center gap-1.5">
             <Button

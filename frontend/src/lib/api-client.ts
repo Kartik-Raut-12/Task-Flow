@@ -1,9 +1,14 @@
 import type {
+  ActiveTimerDto,
   CreateTaskPayload,
   HealthStatus,
   ListTasksParams,
   PaginatedResponse,
   PaginationMeta,
+  StartedTimerDto,
+  StartTimerPayload,
+  StoppedTimerDto,
+  StopTimerPayload,
   TaskDetailDto,
   TaskDto,
   UpdateProfilePayload,
@@ -193,5 +198,23 @@ export function updateTask(taskId: string, payload: UpdateTaskPayload): Promise<
 export function deleteTask(taskId: string): Promise<void> {
   return apiRequest<void>(`/tasks/${taskId}`, {
     method: 'DELETE',
+  });
+}
+
+export function fetchActiveTimer(): Promise<ActiveTimerDto | null> {
+  return apiRequest<ActiveTimerDto | null>('/time-tracking/active');
+}
+
+export function startTimer(payload: StartTimerPayload): Promise<StartedTimerDto> {
+  return apiRequest<StartedTimerDto>('/time-tracking/start', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function stopTimer(payload: StopTimerPayload = {}): Promise<StoppedTimerDto> {
+  return apiRequest<StoppedTimerDto>('/time-tracking/stop', {
+    method: 'POST',
+    body: JSON.stringify(payload),
   });
 }

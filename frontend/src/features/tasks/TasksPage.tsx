@@ -16,6 +16,7 @@ import type {
   TaskStatus,
   UpdateTaskPayload,
 } from '../../types/api';
+import { useActiveTimer, useTimerMutations } from '../time-tracking/useTimeTracking';
 import { TaskCard } from './TaskCard';
 import { TaskDetailModal } from './TaskDetailModal';
 import { TaskFormModal } from './TaskFormModal';
@@ -57,6 +58,9 @@ export function TasksPage() {
     queryKey: ['tasks', queryParams],
     queryFn: () => fetchTasks(queryParams),
   });
+
+  const { data: activeTimer } = useActiveTimer();
+  const { startMutation, stopMutation } = useTimerMutations();
 
   const createMutation = useMutation({
     mutationFn: (payload: CreateTaskPayload) => createTask(payload),
@@ -242,25 +246,53 @@ export function TasksPage() {
         />
       ) : (
         <div className="space-y-3">
-          {tasks.map((task) => (
-            <TaskCard
-              key={task.id}
-              task={task}
-              isUpdatingStatus={
-                updateMutation.isPending && updateMutation.variables?.id === task.id
-              }
-              onStatusChange={(id, status) => {
-                setActionError(null);
-                updateMutation.mutate({ id, payload: { status } });
-              }}
-              onView={(id) => setDetailTaskId(id)}
-              onEdit={openEditModal}
-              onDelete={(t) => {
-                setActionError(null);
-                setDeletingTask(t);
-              }}
-            />
-          ))}
+          {tasks.map((task) => {
+            const isThisTaskTracking = activeTimer?.taskId === task.id;
+            const hasOtherActiveTimer = Boolean(activeTimer && activeTimer.taskId !== task.id);
+
+            return (
+              <TaskCard
+                key={task.id}
+                task={task}
+                activeTimerStartedAt={isThisTaskTracking ? activeTimer?.startedAt : null}
+                hasOtherActiveTimer={hasOtherActiveTimer}
+                isTimerMutating={startMutation.isPending || stopMutation.isPending}
+                isUpdatingStatus={
+                  updateMutation.isPending && updateMutation.variables?.id === task.id
+                }
+                onStartTimer={(id) => {
+                  setActionError(null);
+                  startMutation.mutate(
+                    { taskId: id },
+                    {
+                      onError: (err) =>
+                        setActionError(err instanceof Error ? err.message : 'Unable to start timer'),
+                    },
+                  );
+                }}
+                onStopTimer={() => {
+                  setActionError(null);
+                  stopMutation.mutate(
+                    {},
+                    {
+                      onError: (err) =>
+                        setActionError(err instanceof Error ? err.message : 'Unable to stop timer'),
+                    },
+                  );
+                }}
+                onStatusChange={(id, status) => {
+                  setActionError(null);
+                  updateMutation.mutate({ id, payload: { status } });
+                }}
+                onView={(id) => setDetailTaskId(id)}
+                onEdit={openEditModal}
+                onDelete={(t) => {
+                  setActionError(null);
+                  setDeletingTask(t);
+                }}
+              />
+            );
+          })}
         </div>
       )}
 
