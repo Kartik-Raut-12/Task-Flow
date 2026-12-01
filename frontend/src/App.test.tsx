@@ -87,7 +87,7 @@ describe('App routing, auth guards, and AppShell navigation', () => {
       </QueryClientProvider>,
     );
 
-    expect(screen.getByRole('heading', { name: 'Dashboard' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Daily Dashboard' })).toBeInTheDocument();
     expect(screen.getByText(/Welcome back, Alice/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('link', { name: 'Tasks' }));

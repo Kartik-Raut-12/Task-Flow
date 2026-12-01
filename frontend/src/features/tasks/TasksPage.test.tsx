@@ -19,6 +19,7 @@ vi.mock('../../lib/api-client', async () => {
     fetchActiveTimer: vi.fn(),
     startTimer: vi.fn(),
     stopTimer: vi.fn(),
+    suggestTaskDetails: vi.fn(),
   };
 });
 
@@ -163,6 +164,46 @@ describe('TasksPage', () => {
     );
     await waitFor(() => {
       expect(apiClient.startTimer).toHaveBeenCalledWith({ taskId: 'task-1' });
+    });
+  });
+
+  it('populates title and description from AI suggestion before saving', async () => {
+    vi.mocked(apiClient.suggestTaskDetails).mockResolvedValue({
+      rawInput: 'follow up with designer',
+      suggestedTitle: 'Follow up with UI Designer',
+      suggestedDescription: 'Send a Slack message to confirm wireframe delivery status.',
+    });
+    vi.mocked(apiClient.createTask).mockResolvedValue({
+      ...SAMPLE_TASK,
+      id: 'task-ai',
+      title: 'Follow up with UI Designer',
+      description: 'Send a Slack message to confirm wireframe delivery status.',
+      rawInput: 'follow up with designer',
+    });
+
+    renderTasksPage();
+    await screen.findByText('Finalize API documentation');
+
+    fireEvent.click(screen.getByRole('button', { name: 'New Task' }));
+    fireEvent.change(screen.getByLabelText('Quick task idea for AI'), {
+      target: { value: 'follow up with designer' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Refine with AI' }));
+
+    await waitFor(() => {
+      expect(screen.getByDisplayValue('Follow up with UI Designer')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Create Task' }));
+
+    await waitFor(() => {
+      expect(apiClient.createTask).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Follow up with UI Designer',
+          description: 'Send a Slack message to confirm wireframe delivery status.',
+          rawInput: 'follow up with designer',
+        }),
+      );
     });
   });
 });

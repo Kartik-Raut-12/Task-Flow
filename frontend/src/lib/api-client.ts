@@ -1,8 +1,12 @@
 import type {
   ActiveTimerDto,
+  AiTaskSuggestDto,
+  AiTaskSuggestPayload,
   CreateTaskPayload,
+  DailyDashboardDto,
   HealthStatus,
   ListTasksParams,
+  ListTimeLogsParams,
   PaginatedResponse,
   PaginationMeta,
   StartedTimerDto,
@@ -11,9 +15,11 @@ import type {
   StopTimerPayload,
   TaskDetailDto,
   TaskDto,
+  TimeLogDto,
   UpdateProfilePayload,
   UpdateSettingsPayload,
   UpdateTaskPayload,
+  UpdateTimeLogPayload,
   UserProfile,
   UserSettings,
 } from '../types/api';
@@ -214,6 +220,61 @@ export function startTimer(payload: StartTimerPayload): Promise<StartedTimerDto>
 
 export function stopTimer(payload: StopTimerPayload = {}): Promise<StoppedTimerDto> {
   return apiRequest<StoppedTimerDto>('/time-tracking/stop', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function fetchTimeLogs(
+  params: ListTimeLogsParams = {},
+): Promise<PaginatedResponse<TimeLogDto>> {
+  const query = new URLSearchParams();
+  if (params.taskId) query.set('taskId', params.taskId);
+  if (params.from) query.set('from', params.from);
+  if (params.to) query.set('to', params.to);
+  if (params.includeActive !== undefined) query.set('includeActive', String(params.includeActive));
+  if (params.page) query.set('page', String(params.page));
+  if (params.limit) query.set('limit', String(params.limit));
+
+  const qs = query.toString();
+  const result = await requestEnvelope<TimeLogDto[], PaginationMeta>(
+    `/time-logs${qs ? `?${qs}` : ''}`,
+  );
+
+  return {
+    items: result.data,
+    meta: result.meta ?? {
+      page: params.page ?? 1,
+      limit: params.limit ?? 20,
+      total: result.data.length,
+      totalPages: 1,
+    },
+  };
+}
+
+export function updateTimeLog(
+  timeLogId: string,
+  payload: UpdateTimeLogPayload,
+): Promise<TimeLogDto> {
+  return apiRequest<TimeLogDto>(`/time-logs/${timeLogId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteTimeLog(timeLogId: string): Promise<void> {
+  return apiRequest<void>(`/time-logs/${timeLogId}`, {
+    method: 'DELETE',
+  });
+}
+
+export function fetchDailyDashboard(date?: string): Promise<DailyDashboardDto> {
+  const qs = date ? `?date=${encodeURIComponent(date)}` : '';
+  return apiRequest<DailyDashboardDto>(`/dashboard/daily${qs}`);
+}
+
+export function suggestTaskDetails(payload: AiTaskSuggestPayload): Promise<AiTaskSuggestDto> {
+  return apiRequest<AiTaskSuggestDto>('/ai/tasks/suggest', {
     method: 'POST',
     body: JSON.stringify(payload),
   });

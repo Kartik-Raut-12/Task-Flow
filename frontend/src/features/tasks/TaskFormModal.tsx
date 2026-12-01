@@ -1,9 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect } from 'react';
+import { useMutation } from '@tanstack/react-query';
+import { Sparkles } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { ErrorBanner } from '../../components/common/ErrorBanner';
 import { Button, Input, Modal, Select, Textarea } from '../../components/ui';
+import { suggestTaskDetails } from '../../lib/api-client';
+import { toDatetimeLocalValue } from '../../lib/utils';
 import type { CreateTaskPayload, TaskDto, UpdateTaskPayload } from '../../types/api';
 
 const taskFormSchema = z.object({
@@ -15,14 +19,6 @@ const taskFormSchema = z.object({
 });
 
 type TaskFormValues = z.infer<typeof taskFormSchema>;
-
-function toDatetimeLocalValue(iso?: string | null): string {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
 
 export interface TaskFormModalProps {
   open: boolean;
@@ -44,11 +40,15 @@ export function TaskFormModal({
   onSubmitEdit,
 }: TaskFormModalProps) {
   const isEditing = Boolean(editingTask);
+  const [aiInput, setAiInput] = useState('');
+  const [capturedRawInput, setCapturedRawInput] = useState<string | null>(null);
+  const [aiNotice, setAiNotice] = useState<string | null>(null);
 
   const {
     register,
     handleSubmit,
     reset,
+    setValue,
     formState: { errors },
   } = useForm<TaskFormValues>({
     resolver: zodResolver(taskFormSchema),
@@ -61,8 +61,29 @@ export function TaskFormModal({
     },
   });
 
+  const aiMutation = useMutation({
+    mutationFn: (input: string) => suggestTaskDetails({ input }),
+    onSuccess: (suggestion) => {
+      setValue('title', suggestion.suggestedTitle, { shouldDirty: true, shouldValidate: true });
+      setValue('description', suggestion.suggestedDescription, {
+        shouldDirty: true,
+        shouldValidate: true,
+      });
+      setCapturedRawInput(suggestion.rawInput);
+      setAiNotice('AI suggestion applied below — review or edit before saving.');
+    },
+    onError: (err) => {
+      setAiNotice(err instanceof Error ? err.message : 'AI suggestion unavailable');
+    },
+  });
+
   useEffect(() => {
     if (!open) return;
+    setAiInput('');
+    setCapturedRawInput(null);
+    setAiNotice(null);
+    aiMutation.reset();
+
     if (editingTask) {
       reset({
         title: editingTask.title,
@@ -80,6 +101,7 @@ export function TaskFormModal({
         dueDate: '',
       });
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, editingTask, reset]);
 
   function handleFormSubmit(values: TaskFormValues) {
@@ -98,6 +120,7 @@ export function TaskFormModal({
       onSubmitCreate({
         title: values.title,
         description: descriptionValue,
+        rawInput: capturedRawInput,
         priority: values.priority,
         status: values.status === 'COMPLETED' ? 'PENDING' : values.status,
         dueDate: dueDateIso,
@@ -113,12 +136,52 @@ export function TaskFormModal({
       description={
         isEditing
           ? 'Update task details, priority, or status.'
-          : 'Add a new task to organize and track your time.'
+          : 'Describe your task or use Gemini AI to structure a title and description.'
       }
     >
       {errorMessage && (
         <div className="mb-4">
           <ErrorBanner message={errorMessage} />
+        </div>
+      )}
+
+      {!isEditing && (
+        <div className="mb-5 rounded-xl border border-indigo-500/25 bg-indigo-500/5 p-3.5 space-y-2.5">
+          <div className="flex items-center gap-2 text-xs font-medium text-indigo-300">
+            <Sparkles className="h-3.5 w-3.5" />
+            <span>AI Task Assistant (Optional)</span>
+          </div>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <input
+              type="text"
+              aria-label="Quick task idea for AI"
+              placeholder='e.g., "follow up with designer"'
+              value={aiInput}
+              onChange={(e) => setAiInput(e.target.value)}
+              className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
+            />
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              isLoading={aiMutation.isPending}
+              disabled={aiInput.trim().length < 3}
+              onClick={() => {
+                setAiNotice(null);
+                aiMutation.mutate(aiInput.trim());
+              }}
+            >
+              <Sparkles className="h-3.5 w-3.5 text-indigo-400" />
+              Refine with AI
+            </Button>
+          </div>
+          {aiNotice && (
+            <p
+              className={`text-xs ${aiMutation.isError ? 'text-amber-300' : 'text-emerald-300'}`}
+            >
+              {aiNotice}
+            </p>
+          )}
         </div>
       )}
 

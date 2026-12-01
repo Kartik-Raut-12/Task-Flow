@@ -140,3 +140,84 @@ export interface StartTimerPayload {
 export interface StopTimerPayload {
   notes?: string | null;
 }
+
+export interface TimeLogDto {
+  id: string;
+  userId: string;
+  taskId: string;
+  taskTitle: string;
+  isTaskDeleted: boolean;
+  startedAt: string;
+  endedAt: string | null;
+  durationSeconds: number | null;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ListTimeLogsParams {
+  taskId?: string;
+  from?: string;
+  to?: string;
+  includeActive?: boolean;
+  page?: number;
+  limit?: number;
+}
+
+export interface UpdateTimeLogPayload {
+  startedAt?: string;
+  endedAt?: string;
+  notes?: string | null;
+}
+
+export interface DailyTaskSummaryItem {
+  taskId: string;
+  title: string;
+  status: TaskStatus;
+  isTaskDeleted: boolean;
+  trackedSecondsToday: number;
+  sessionsCount: number;
+}
+
+export interface DailyCompletedTaskItem {
+  taskId: string;
+  title: string;
+  completedAt: string;
+}
+
+export interface DailyRecentActivityItem {
+  timeLogId: string;
+  taskId: string;
+  taskTitle: string;
+  isTaskDeleted: boolean;
+  startedAt: string;
+  endedAt: string | null;
+  clippedSecondsToday: number;
+  notes: string | null;
+}
+
+export interface DailyDashboardDto {
+  date: string;
+  timezone: string;
+  totalTrackedSeconds: number;
+  dailyGoalMinutes: number;
+  taskCounts: {
+    pending: number;
+    inProgress: number;
+    completedToday: number;
+    totalCompleted: number;
+  };
+  tasksWorkedOn: DailyTaskSummaryItem[];
+  completedTasksToday: DailyCompletedTaskItem[];
+  recentActivity: DailyRecentActivityItem[];
+}
+
+export interface AiTaskSuggestPayload {
+  input: string;
+}
+
+export interface AiTaskSuggestDto {
+  rawInput: string;
+  suggestedTitle: string;
+  suggestedDescription: string;
+}
