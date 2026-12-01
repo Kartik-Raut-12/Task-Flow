@@ -39,6 +39,7 @@ export async function promoteDueReminders(userId?: string): Promise<number> {
       task: { select: { title: true, deletedAt: true } },
       user: { select: { settings: { select: { inAppReminders: true } } } },
     },
+    orderBy: { remindAt: 'asc' },
     take: 100,
   });
 
@@ -47,16 +48,20 @@ export async function promoteDueReminders(userId?: string): Promise<number> {
   for (const rem of dueReminders) {
     try {
       const createdNotification = await prisma.$transaction(async (tx) => {
+        if (rem.task.deletedAt !== null) {
+          await tx.reminder.updateMany({
+            where: { id: rem.id, status: 'PENDING' },
+            data: { status: 'DISMISSED' },
+          });
+          return false;
+        }
+
         const claimed = await tx.reminder.updateMany({
           where: { id: rem.id, status: 'PENDING' },
           data: { status: 'TRIGGERED', triggeredAt: now },
         });
 
         if (claimed.count !== 1) {
-          return false;
-        }
-
-        if (rem.task.deletedAt !== null) {
           return false;
         }
 
@@ -146,35 +151,44 @@ export async function updateReminder(
   reminderId: string,
   input: UpdateReminderInput,
 ): Promise<ReminderDto> {
-  const existing = await prisma.reminder.findFirst({
-    where: { id: reminderId, userId },
-  });
+  return prisma.$transaction(async (tx) => {
+    const existing = await tx.reminder.findFirst({
+      where: { id: reminderId, userId },
+    });
 
-  if (!existing) {
-    throw new AppError(404, 'NOT_FOUND', 'Reminder not found');
-  }
+    if (!existing) {
+      throw new AppError(404, 'NOT_FOUND', 'Reminder not found');
+    }
 
-  const nextStatus = input.status ?? existing.status;
-  const nextRemindAt = input.remindAt ?? existing.remindAt;
+    const nextStatus = input.status ?? existing.status;
+    const nextRemindAt = input.remindAt ?? existing.remindAt;
 
-  if (input.remindAt !== undefined && nextStatus === 'PENDING') {
-    if (nextRemindAt.getTime() <= Date.now()) {
+    if (nextStatus === 'PENDING' && nextRemindAt.getTime() <= Date.now()) {
       throw new AppError(400, 'INVALID_DATE_RANGE', 'Reminder time must be in the future');
     }
-  }
 
-  const updated = await prisma.reminder.update({
-    where: { id: reminderId },
-    data: {
-      ...(input.remindAt !== undefined ? { remindAt: nextRemindAt } : {}),
-      ...(input.message !== undefined ? { message: input.message } : {}),
-      ...(input.status !== undefined ? { status: input.status } : {}),
-      ...(input.status === 'PENDING' ? { triggeredAt: null } : {}),
-    },
-    include: { task: { select: { title: true } } },
+    // If a triggered reminder is rescheduled back to PENDING, detach its prior notification
+    // so the unique constraint on notifications.reminder_id allows a new notification when due again.
+    if (existing.status === 'TRIGGERED' && nextStatus === 'PENDING') {
+      await tx.notification.updateMany({
+        where: { reminderId },
+        data: { reminderId: null },
+      });
+    }
+
+    const updated = await tx.reminder.update({
+      where: { id: reminderId },
+      data: {
+        ...(input.remindAt !== undefined ? { remindAt: nextRemindAt } : {}),
+        ...(input.message !== undefined ? { message: input.message } : {}),
+        ...(input.status !== undefined ? { status: input.status } : {}),
+        ...(input.status === 'PENDING' ? { triggeredAt: null } : {}),
+      },
+      include: { task: { select: { title: true } } },
+    });
+
+    return mapReminder(updated);
   });
-
-  return mapReminder(updated);
 }
 
 export async function deleteReminder(userId: string, reminderId: string): Promise<void> {
