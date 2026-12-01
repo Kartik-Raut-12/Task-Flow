@@ -58,6 +58,9 @@ describe('NotificationBell', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Notifications' }));
     expect(screen.getByText('Reminder: Submit report')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(apiClient.fetchNotifications).toHaveBeenCalledTimes(2);
+    });
 
     fireEvent.click(screen.getByRole('button', { name: 'Mark "Reminder: Submit report" as read' }));
     await waitFor(() => {

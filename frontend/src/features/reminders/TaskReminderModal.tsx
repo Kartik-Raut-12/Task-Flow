@@ -1,17 +1,27 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BellPlus, Trash2 } from 'lucide-react';
-import { useEffect } from 'react';
+import { BellOff, BellPlus, Trash2 } from 'lucide-react';
+import { useContext } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { ErrorBanner } from '../../components/common/ErrorBanner';
 import { Badge, Button, Input, Modal, Skeleton } from '../../components/ui';
-import { createReminder, deleteReminder, fetchReminders } from '../../lib/api-client';
+import {
+  createReminder,
+  deleteReminder,
+  fetchReminders,
+  updateReminder,
+} from '../../lib/api-client';
 import { toDatetimeLocalValue } from '../../lib/utils';
 import type { TaskDto } from '../../types/api';
+import { AuthContext } from '../auth/auth-context';
 
 const reminderSchema = z.object({
-  remindAt: z.string().min(1, 'Reminder date and time is required'),
+  remindAt: z
+    .string()
+    .min(1, 'Reminder date and time is required')
+    .refine((val) => !Number.isNaN(Date.parse(val)), 'Enter a valid date and time')
+    .refine((val) => Date.parse(val) > Date.now(), 'Reminder time must be in the future'),
   message: z.string().trim().max(300, 'Max 300 characters'),
 });
 
@@ -22,73 +32,98 @@ export interface TaskReminderModalProps {
   onClose: () => void;
 }
 
-export function TaskReminderModal({ task, onClose }: TaskReminderModalProps) {
+function defaultReminderInput(offsetMs = 3600_000): string {
+  return toDatetimeLocalValue(new Date(Date.now() + offsetMs).toISOString());
+}
+
+function TaskReminderBody({ task }: { task: TaskDto }) {
   const queryClient = useQueryClient();
+  const authCtx = useContext(AuthContext);
+  const inAppDisabled = authCtx?.profile?.settings.inAppReminders === false;
 
   const remindersQuery = useQuery({
-    queryKey: ['reminders', task?.id],
-    queryFn: () => fetchReminders({ taskId: task!.id }),
-    enabled: Boolean(task),
+    queryKey: ['reminders', task.id],
+    queryFn: () => fetchReminders({ taskId: task.id }),
+    staleTime: 0,
   });
 
   const {
     register,
     handleSubmit,
     reset,
+    setValue,
     formState: { errors },
   } = useForm<ReminderFormValues>({
     resolver: zodResolver(reminderSchema),
+    defaultValues: {
+      remindAt: defaultReminderInput(),
+      message: '',
+    },
   });
 
-  useEffect(() => {
-    if (!task) return;
-    const oneHourLater = new Date(Date.now() + 3600_000).toISOString();
-    reset({
-      remindAt: toDatetimeLocalValue(oneHourLater),
-      message: '',
-    });
-  }, [task, reset]);
+  async function invalidateAll() {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['reminders'] }),
+      queryClient.invalidateQueries({ queryKey: ['notifications'] }),
+    ]);
+  }
 
   const createMutation = useMutation({
     mutationFn: (values: ReminderFormValues) =>
       createReminder({
-        taskId: task!.id,
+        taskId: task.id,
         remindAt: new Date(values.remindAt).toISOString(),
         message: values.message ? values.message : null,
       }),
     onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['reminders'] }),
-        queryClient.invalidateQueries({ queryKey: ['notifications'] }),
-      ]);
-      const oneHourLater = new Date(Date.now() + 3600_000).toISOString();
-      reset({ remindAt: toDatetimeLocalValue(oneHourLater), message: '' });
+      await invalidateAll();
+      reset({ remindAt: defaultReminderInput(), message: '' });
     },
+  });
+
+  const dismissMutation = useMutation({
+    mutationFn: (id: string) => updateReminder(id, { status: 'DISMISSED' }),
+    onSuccess: invalidateAll,
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => deleteReminder(id),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['reminders'] });
-    },
+    onSuccess: invalidateAll,
   });
 
+  const activeError =
+    (createMutation.isError &&
+      (createMutation.error instanceof Error
+        ? createMutation.error.message
+        : 'Unable to create reminder')) ||
+    (dismissMutation.isError &&
+      (dismissMutation.error instanceof Error
+        ? dismissMutation.error.message
+        : 'Unable to dismiss reminder')) ||
+    (deleteMutation.isError &&
+      (deleteMutation.error instanceof Error
+        ? deleteMutation.error.message
+        : 'Unable to delete reminder')) ||
+    null;
+
+  function applyPreset(offsetMs: number) {
+    setValue('remindAt', defaultReminderInput(offsetMs), {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
+  }
+
   return (
-    <Modal
-      open={Boolean(task)}
-      onClose={onClose}
-      title="Task Reminders"
-      description={task ? `Schedule in-app reminders for "${task.title}"` : undefined}
-    >
-      {createMutation.isError && (
+    <>
+      {inAppDisabled && (
+        <div className="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-200">
+          In-app reminder notifications are currently disabled in Settings.
+        </div>
+      )}
+
+      {activeError && (
         <div className="mb-4">
-          <ErrorBanner
-            message={
-              createMutation.error instanceof Error
-                ? createMutation.error.message
-                : 'Unable to create reminder'
-            }
-          />
+          <ErrorBanner message={activeError} />
         </div>
       )}
 
@@ -103,12 +138,27 @@ export function TaskReminderModal({ task, onClose }: TaskReminderModalProps) {
           error={errors.remindAt?.message}
           {...register('remindAt')}
         />
+
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[11px] text-slate-400">Quick presets:</span>
+          <Button type="button" variant="secondary" size="sm" onClick={() => applyPreset(60_000)}>
+            +1 min
+          </Button>
+          <Button type="button" variant="secondary" size="sm" onClick={() => applyPreset(300_000)}>
+            +5 min
+          </Button>
+          <Button type="button" variant="secondary" size="sm" onClick={() => applyPreset(3600_000)}>
+            +1 hour
+          </Button>
+        </div>
+
         <Input
           label="Note (optional)"
           placeholder="e.g., Check wireframe review status"
           error={errors.message?.message}
           {...register('message')}
         />
+
         <div className="flex justify-end">
           <Button type="submit" size="sm" isLoading={createMutation.isPending}>
             <BellPlus className="h-3.5 w-3.5" />
@@ -123,10 +173,19 @@ export function TaskReminderModal({ task, onClose }: TaskReminderModalProps) {
         </h3>
         {remindersQuery.isLoading ? (
           <Skeleton className="h-14 w-full" />
+        ) : remindersQuery.isError ? (
+          <ErrorBanner
+            message={
+              remindersQuery.error instanceof Error
+                ? remindersQuery.error.message
+                : 'Unable to load reminders'
+            }
+            onRetry={() => void remindersQuery.refetch()}
+          />
         ) : (remindersQuery.data ?? []).length === 0 ? (
           <p className="text-xs text-slate-500">No reminders set for this task yet.</p>
         ) : (
-          <ul className="space-y-2 max-h-44 overflow-y-auto pr-1">
+          <ul className="space-y-2 max-h-48 overflow-y-auto pr-1">
             {(remindersQuery.data ?? []).map((rem) => (
               <li
                 key={rem.id}
@@ -151,19 +210,48 @@ export function TaskReminderModal({ task, onClose }: TaskReminderModalProps) {
                   </div>
                   {rem.message && <p className="truncate text-slate-400">{rem.message}</p>}
                 </div>
-                <button
-                  type="button"
-                  aria-label="Delete reminder"
-                  onClick={() => deleteMutation.mutate(rem.id)}
-                  className="rounded-lg p-1 text-rose-400 hover:bg-rose-500/10"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
+                <div className="flex items-center gap-1 shrink-0">
+                  {rem.status === 'PENDING' && (
+                    <button
+                      type="button"
+                      aria-label="Dismiss reminder"
+                      title="Dismiss reminder"
+                      disabled={dismissMutation.isPending}
+                      onClick={() => dismissMutation.mutate(rem.id)}
+                      className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-slate-200 disabled:opacity-50"
+                    >
+                      <BellOff className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    aria-label="Delete reminder"
+                    title="Delete reminder"
+                    disabled={deleteMutation.isPending}
+                    onClick={() => deleteMutation.mutate(rem.id)}
+                    className="rounded-lg p-1 text-rose-400 hover:bg-rose-500/10 disabled:opacity-50"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               </li>
             ))}
           </ul>
         )}
       </div>
+    </>
+  );
+}
+
+export function TaskReminderModal({ task, onClose }: TaskReminderModalProps) {
+  return (
+    <Modal
+      open={Boolean(task)}
+      onClose={onClose}
+      title="Task Reminders"
+      description={task ? `Schedule in-app reminders for "${task.title}"` : undefined}
+    >
+      {task && <TaskReminderBody key={task.id} task={task} />}
     </Modal>
   );
 }

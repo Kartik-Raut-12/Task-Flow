@@ -12,10 +12,11 @@ export function NotificationBell() {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const { data } = useQuery({
+  const { data, isError, refetch } = useQuery({
     queryKey: ['notifications'],
     queryFn: () => fetchNotifications({ limit: 20 }),
-    refetchInterval: 60_000,
+    staleTime: 0,
+    refetchInterval: 15_000,
     refetchOnWindowFocus: true,
   });
 
@@ -56,6 +57,14 @@ export function NotificationBell() {
     };
   }, [open]);
 
+  function handleToggle() {
+    const nextOpen = !open;
+    setOpen(nextOpen);
+    if (nextOpen) {
+      void refetch().then(() => queryClient.invalidateQueries({ queryKey: ['reminders'] }));
+    }
+  }
+
   const unreadCount = data?.unreadCount ?? 0;
   const notifications = data?.notifications ?? [];
 
@@ -65,7 +74,7 @@ export function NotificationBell() {
         type="button"
         aria-label="Notifications"
         aria-expanded={open}
-        onClick={() => setOpen((prev) => !prev)}
+        onClick={handleToggle}
         className="relative inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-800 bg-slate-900 text-slate-300 hover:bg-slate-800 hover:text-white transition-colors"
       >
         <Bell className="h-4 w-4" />
@@ -101,7 +110,11 @@ export function NotificationBell() {
           </div>
 
           <div className="max-h-80 overflow-y-auto divide-y divide-slate-800/80">
-            {notifications.length === 0 ? (
+            {isError ? (
+              <p className="px-4 py-6 text-center text-xs text-rose-300">
+                Unable to load notifications. Click the bell to retry.
+              </p>
+            ) : notifications.length === 0 ? (
               <p className="px-4 py-8 text-center text-xs text-slate-400">
                 No notifications yet.
               </p>
