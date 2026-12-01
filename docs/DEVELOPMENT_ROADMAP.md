@@ -80,21 +80,21 @@ This document operationalizes the phases defined in [PROJECT_ROADMAP.md](../PROJ
   - Frontend "Refine with AI" button inside task creation flow with editable preview before saving
 - **Verification Gate:** Mocked unit/integration tests verify structured output, validation, rate limit, and graceful fallback when AI is unavailable.
 
-## Phase 10 — Analytics & Weekly Summaries
+## Phase 10 — Analytics & Weekly Summaries ✅ *Completed*
 
 - **Scope:**
   - Backend `analytics` module (`GET /analytics/weekly`, `GET /analytics/productivity`)
   - Frontend Analytics view with Recharts daily bar/area chart and task distribution chart
 - **Verification Gate:** Weekly aggregation matches sum of clipped daily slices; charts render empty states gracefully.
 
-## Phase 11 — Reminders & In-App Notifications
+## Phase 11 — Reminders & In-App Notifications ✅ *Completed*
 
 - **Scope:**
   - Backend `reminders` & `notifications` modules + hybrid due-reminder sweeper (interval + request-time promotion)
   - Frontend reminder picker on tasks + Notification bell popover with unread badge & mark-read actions
 - **Verification Gate:** Concurrent sweeps produce exactly one `Notification` per `Reminder`; soft-deleting a task dismisses its `PENDING` reminders.
 
-## Phase 12 — Testing & QA
+## Phase 12 — Testing & QA ✅ *Completed*
 
 - **Scope:** Full backend unit/Supertest suite, frontend RTL tests, Playwright E2E suite (register -> login -> task -> start timer -> refresh -> stop timer -> time logs -> daily summary -> logout), security & responsive audit.
 - **Verification Gate:** All Vitest, Supertest, and Playwright suites pass cleanly.

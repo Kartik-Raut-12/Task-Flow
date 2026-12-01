@@ -7,7 +7,10 @@ import { env } from './config/env.js';
 import { errorHandler } from './middlewares/error-handler.js';
 import { notFoundHandler } from './middlewares/not-found.js';
 import { aiRouter } from './modules/ai/ai.routes.js';
+import { analyticsRouter } from './modules/analytics/analytics.routes.js';
 import { dashboardRouter } from './modules/dashboard/dashboard.routes.js';
+import { notificationsRouter } from './modules/notifications/notification.routes.js';
+import { remindersRouter } from './modules/reminders/reminder.routes.js';
 import { tasksRouter } from './modules/tasks/task.routes.js';
 import { timeLogsRouter } from './modules/time-logs/time-log.routes.js';
 import { timeTrackingRouter } from './modules/time-tracking/time-tracking.routes.js';
@@ -72,6 +75,9 @@ export function createApp() {
   app.use('/api/v1', timeTrackingRouter);
   app.use('/api/v1', timeLogsRouter);
   app.use('/api/v1', dashboardRouter);
+  app.use('/api/v1', analyticsRouter);
+  app.use('/api/v1', remindersRouter);
+  app.use('/api/v1', notificationsRouter);
   app.use('/api/v1', aiRouter);
 
   app.use(notFoundHandler);

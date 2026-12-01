@@ -1,5 +1,5 @@
 import { TZDate } from '@date-fns/tz';
-import { addDays, format } from 'date-fns';
+import { addDays, format, startOfWeek } from 'date-fns';
 import { AppError } from './app-error.js';
 
 const DATE_ONLY_REGEX = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -11,6 +11,25 @@ export function isDateOnlyString(value: string): boolean {
 export function getLocalDateString(date: Date, timeZone: string): string {
   const zoned = new TZDate(date.getTime(), timeZone);
   return format(zoned, 'yyyy-MM-dd');
+}
+
+export function addDaysToLocalDate(dateStr: string, days: number, timeZone: string): string {
+  const { utcStart } = getUtcBoundsForLocalDate(dateStr, timeZone);
+  const zoned = new TZDate(utcStart.getTime(), timeZone);
+  const shifted = addDays(zoned, days);
+  return format(shifted, 'yyyy-MM-dd');
+}
+
+export function getWeekStartDate(date: Date, timeZone: string, weekStartsOn: 0 | 1): string {
+  const zoned = new TZDate(date.getTime(), timeZone);
+  const weekStart = startOfWeek(zoned, { weekStartsOn });
+  return format(weekStart, 'yyyy-MM-dd');
+}
+
+export function getDayLabel(dateStr: string, timeZone: string): string {
+  const { utcStart } = getUtcBoundsForLocalDate(dateStr, timeZone);
+  const zoned = new TZDate(utcStart.getTime(), timeZone);
+  return format(zoned, 'EEE');
 }
 
 export function getUtcBoundsForLocalDate(
