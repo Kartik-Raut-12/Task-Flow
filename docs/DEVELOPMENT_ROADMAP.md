@@ -99,6 +99,9 @@ This document operationalizes the phases defined in [PROJECT_ROADMAP.md](../PROJ
 - **Scope:** Full backend unit/Supertest suite, frontend RTL tests, Playwright E2E suite (register -> login -> task -> start timer -> refresh -> stop timer -> time logs -> daily summary -> logout), security & responsive audit.
 - **Verification Gate:** All Vitest, Supertest, and Playwright suites pass cleanly.
 
-## Phase 13 & 14 — Deployment & Final Delivery
+## Phase 13 & 14 — Deployment & Final Delivery *(Configs & Docs Ready)*
 
-- **Scope:** Deploy Supabase (migrations), Render (Express API), Vercel (React SPA); configure production CORS & Supabase redirect URLs; smoke-test live deployment; finalize [README.md](../README.md) with live URL, screenshots, setup guide, and architecture summary.
+- **Scope:**
+  - Deployment configs added ([render.yaml](../render.yaml), [frontend/vercel.json](../frontend/vercel.json), [DEPLOYMENT.md](./DEPLOYMENT.md))
+  - Comprehensive [README.md](../README.md) with architecture diagram, setup guide, env vars, testing, and deployment steps
+  - Remaining user step: provision Render/Vercel services with production env vars, update Supabase Auth redirect URLs, and add the live Vercel URL to [README.md](../README.md)
