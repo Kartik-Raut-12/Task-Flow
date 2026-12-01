@@ -42,3 +42,63 @@ export interface UpdateSettingsPayload {
   weekStartsOn?: 0 | 1;
   inAppReminders?: boolean;
 }
+
+export interface TaskDto {
+  id: string;
+  userId: string;
+  title: string;
+  description: string | null;
+  rawInput: string | null;
+  status: TaskStatus;
+  priority: TaskPriority;
+  dueDate: string | null;
+  completedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  totalTrackedSeconds: number;
+  isTracking: boolean;
+}
+
+export interface TaskRecentLogDto {
+  id: string;
+  startedAt: string;
+  endedAt: string | null;
+  durationSeconds: number | null;
+  notes: string | null;
+}
+
+export interface TaskDetailDto extends TaskDto {
+  recentTimeLogs: TaskRecentLogDto[];
+}
+
+export interface CreateTaskPayload {
+  title: string;
+  description?: string | null;
+  rawInput?: string | null;
+  priority?: TaskPriority;
+  status?: 'PENDING' | 'IN_PROGRESS';
+  dueDate?: string | null;
+}
+
+export interface UpdateTaskPayload {
+  title?: string;
+  description?: string | null;
+  priority?: TaskPriority;
+  status?: TaskStatus;
+  dueDate?: string | null;
+}
+
+export interface ListTasksParams {
+  status?: TaskStatus;
+  priority?: TaskPriority;
+  search?: string;
+  sortBy?: 'createdAt' | 'updatedAt' | 'dueDate' | 'priority';
+  sortOrder?: 'asc' | 'desc';
+  page?: number;
+  limit?: number;
+}
+
+export interface PaginatedResponse<T> {
+  items: T[];
+  meta: PaginationMeta;
+}

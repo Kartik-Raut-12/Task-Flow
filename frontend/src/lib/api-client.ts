@@ -1,7 +1,14 @@
 import type {
+  CreateTaskPayload,
   HealthStatus,
+  ListTasksParams,
+  PaginatedResponse,
+  PaginationMeta,
+  TaskDetailDto,
+  TaskDto,
   UpdateProfilePayload,
   UpdateSettingsPayload,
+  UpdateTaskPayload,
   UserProfile,
   UserSettings,
 } from '../types/api';
@@ -9,10 +16,10 @@ import { supabase } from './supabase';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api/v1';
 
-export interface ApiSuccessResponse<T> {
+export interface ApiSuccessResponse<T, M = Record<string, unknown>> {
   success: true;
   data: T;
-  meta?: Record<string, unknown>;
+  meta?: M;
 }
 
 export interface ApiErrorResponse {
@@ -74,7 +81,10 @@ async function executeFetch(path: string, init: RequestInit | undefined, token: 
   });
 }
 
-export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
+async function requestEnvelope<T, M = Record<string, unknown>>(
+  path: string,
+  init?: RequestInit,
+): Promise<{ data: T; meta?: M }> {
   const token = await getAccessToken();
   let response = await executeFetch(path, init, token);
 
@@ -87,10 +97,10 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
   }
 
   if (response.status === 204) {
-    return undefined as T;
+    return { data: undefined as T };
   }
 
-  const payload = (await response.json()) as ApiSuccessResponse<T> | ApiErrorResponse;
+  const payload = (await response.json()) as ApiSuccessResponse<T, M> | ApiErrorResponse;
 
   if (!response.ok || !payload.success) {
     if (!payload.success) {
@@ -104,7 +114,12 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
     throw new ApiError(response.status, 'REQUEST_FAILED', 'Request failed');
   }
 
-  return payload.data;
+  return { data: payload.data, meta: payload.meta };
+}
+
+export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
+  const result = await requestEnvelope<T>(path, init);
+  return result.data;
 }
 
 export function fetchHealth(): Promise<HealthStatus> {
@@ -126,5 +141,57 @@ export function updateMySettings(payload: UpdateSettingsPayload): Promise<UserSe
   return apiRequest<UserSettings>('/settings', {
     method: 'PATCH',
     body: JSON.stringify(payload),
+  });
+}
+
+export async function fetchTasks(
+  params: ListTasksParams = {},
+): Promise<PaginatedResponse<TaskDto>> {
+  const query = new URLSearchParams();
+  if (params.status) query.set('status', params.status);
+  if (params.priority) query.set('priority', params.priority);
+  if (params.search) query.set('search', params.search);
+  if (params.sortBy) query.set('sortBy', params.sortBy);
+  if (params.sortOrder) query.set('sortOrder', params.sortOrder);
+  if (params.page) query.set('page', String(params.page));
+  if (params.limit) query.set('limit', String(params.limit));
+
+  const qs = query.toString();
+  const result = await requestEnvelope<TaskDto[], PaginationMeta>(
+    `/tasks${qs ? `?${qs}` : ''}`,
+  );
+
+  return {
+    items: result.data,
+    meta: result.meta ?? {
+      page: params.page ?? 1,
+      limit: params.limit ?? 20,
+      total: result.data.length,
+      totalPages: 1,
+    },
+  };
+}
+
+export function fetchTask(taskId: string): Promise<TaskDetailDto> {
+  return apiRequest<TaskDetailDto>(`/tasks/${taskId}`);
+}
+
+export function createTask(payload: CreateTaskPayload): Promise<TaskDto> {
+  return apiRequest<TaskDto>('/tasks', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateTask(taskId: string, payload: UpdateTaskPayload): Promise<TaskDto> {
+  return apiRequest<TaskDto>(`/tasks/${taskId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteTask(taskId: string): Promise<void> {
+  return apiRequest<void>(`/tasks/${taskId}`, {
+    method: 'DELETE',
   });
 }
