@@ -155,6 +155,46 @@ describe.skipIf(!canRunLiveTests)('Reminders & In-App Notifications API', () => 
     expect(notifRes2.status).toBe(200);
     expect(remListRes.status).toBe(200);
     expect(remListRes.body.data[0].status).toBe('TRIGGERED');
+    expect(remListRes.body.meta).toMatchObject({
+      page: 1,
+      limit: 20,
+      total: 1,
+      totalPages: 1,
+    });
+
+    // Verify reminder pagination (page=1&limit=1 and page=2&limit=1)
+    const extraRem = await request(app)
+      .post('/api/v1/reminders')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({
+        taskId,
+        remindAt: new Date(Date.now() + 7200_000).toISOString(),
+        message: 'Second page reminder',
+      });
+    expect(extraRem.status).toBe(201);
+
+    const page1Res = await request(app)
+      .get(`/api/v1/reminders?taskId=${taskId}&page=1&limit=1`)
+      .set('Authorization', `Bearer ${tokenA}`);
+    expect(page1Res.status).toBe(200);
+    expect(page1Res.body.data).toHaveLength(1);
+    expect(page1Res.body.meta).toMatchObject({
+      page: 1,
+      limit: 1,
+      total: 2,
+      totalPages: 2,
+    });
+
+    const page2Res = await request(app)
+      .get(`/api/v1/reminders?taskId=${taskId}&page=2&limit=1`)
+      .set('Authorization', `Bearer ${tokenA}`);
+    expect(page2Res.status).toBe(200);
+    expect(page2Res.body.data).toHaveLength(1);
+    expect(page2Res.body.data[0].id).toBe(extraRem.body.data.id);
+
+    await request(app)
+      .delete(`/api/v1/reminders/${extraRem.body.data.id}`)
+      .set('Authorization', `Bearer ${tokenA}`);
 
     const checkNotifs = await request(app)
       .get('/api/v1/notifications')

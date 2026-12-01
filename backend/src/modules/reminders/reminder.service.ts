@@ -4,6 +4,7 @@ import { AppError } from '../../utils/app-error.js';
 import type {
   CreateReminderInput,
   ListRemindersQuery,
+  PaginatedRemindersResult,
   ReminderDto,
   UpdateReminderInput,
 } from './reminder.types.js';
@@ -130,20 +131,37 @@ export async function createReminder(
 export async function listReminders(
   userId: string,
   query: ListRemindersQuery,
-): Promise<ReminderDto[]> {
+): Promise<PaginatedRemindersResult> {
   await promoteDueReminders(userId);
 
-  const rows = await prisma.reminder.findMany({
-    where: {
-      userId,
-      ...(query.status ? { status: query.status } : {}),
-      ...(query.taskId ? { taskId: query.taskId } : {}),
-    },
-    include: { task: { select: { title: true } } },
-    orderBy: { remindAt: 'asc' },
-  });
+  const where = {
+    userId,
+    ...(query.status ? { status: query.status } : {}),
+    ...(query.taskId ? { taskId: query.taskId } : {}),
+  };
 
-  return rows.map(mapReminder);
+  const skip = (query.page - 1) * query.limit;
+
+  const [rows, total] = await Promise.all([
+    prisma.reminder.findMany({
+      where,
+      include: { task: { select: { title: true } } },
+      orderBy: { remindAt: 'asc' },
+      skip,
+      take: query.limit,
+    }),
+    prisma.reminder.count({ where }),
+  ]);
+
+  return {
+    items: rows.map(mapReminder),
+    meta: {
+      page: query.page,
+      limit: query.limit,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / query.limit)),
+    },
+  };
 }
 
 export async function updateReminder(

@@ -28,4 +28,16 @@ export interface UpdateReminderInput {
 export interface ListRemindersQuery {
   status?: ReminderStatus;
   taskId?: string;
+  page: number;
+  limit: number;
+}
+
+export interface PaginatedRemindersResult {
+  items: ReminderDto[];
+  meta: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
 }

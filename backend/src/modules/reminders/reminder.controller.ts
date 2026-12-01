@@ -23,8 +23,12 @@ export const createReminderHandler = asyncHandler(async (req: Request, res: Resp
 
 export const listRemindersHandler = asyncHandler(async (req: Request, res: Response) => {
   const query = req.query as unknown as ListRemindersQuery;
-  const reminders = await listReminders(requireUserId(req), query);
-  res.status(200).json({ success: true, data: reminders });
+  const result = await listReminders(requireUserId(req), query);
+  res.status(200).json({
+    success: true,
+    data: result.items,
+    meta: result.meta,
+  });
 });
 
 export const updateReminderHandler = asyncHandler(async (req: Request, res: Response) => {

@@ -295,8 +295,8 @@ Creates a reminder linked to a non-deleted task owned by `req.user.id`.
 
 ### `GET /api/v1/reminders`
 Promotes any due `PENDING` reminders for `req.user.id`, then lists reminders.
-- **Query Params:** `status` (`PENDING | TRIGGERED | DISMISSED`, optional), `taskId` (UUID, optional).
-- **Response `200`:** Array of reminders with `taskTitle`.
+- **Query Params:** `status` (`PENDING | TRIGGERED | DISMISSED`, optional), `taskId` (UUID, optional), `page` (default `1`), `limit` (default `20`, max `100`).
+- **Response `200`:** Array of reminders with `taskTitle`, plus `meta`.
 
 ### `PATCH /api/v1/reminders/:id`
 Updates `remindAt`, `message`, or `status` (`DISMISSED`, or `PENDING` if rescheduling).
