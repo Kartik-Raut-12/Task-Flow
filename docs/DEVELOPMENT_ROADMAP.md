@@ -39,7 +39,7 @@ This document operationalizes the phases defined in [PROJECT_ROADMAP.md](../PROJ
   - Implement `users` module (`GET/PATCH /users/me`, `GET/PATCH /settings`)
 - **Verification Gate:** Unauthenticated requests return `401`; expired/forged tokens return `401`; valid Supabase user auto-provisions `User` + `UserSettings` once; `User A` cannot access `User B` data.
 
-## Phase 4 — Frontend Foundation
+## Phase 4 — Frontend Foundation ✅ *Completed*
 
 - **Scope:**
   - Build `AppShell`, responsive sidebar/header, `api-client.ts`, TanStack Query setup, reusable UI primitives (`Button`, `Input`, `Modal`, `Badge`, `Card`, `EmptyState`)

@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
+import { ErrorBanner } from '../../components/common/ErrorBanner';
+import { Button, Input } from '../../components/ui';
 import { useAuth } from './auth-context';
 
 const signupSchema = z.object({
@@ -64,11 +66,8 @@ export function SignupPage() {
         )}
 
         {serverError && (
-          <div
-            role="alert"
-            className="mb-4 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-200"
-          >
-            {serverError}
+          <div className="mb-4">
+            <ErrorBanner message={serverError} />
           </div>
         )}
 
@@ -87,61 +86,42 @@ export function SignupPage() {
           </div>
         ) : (
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-            <div>
-              <label htmlFor="name" className="block text-sm font-medium text-slate-300 mb-1.5">
-                Full name
-              </label>
-              <input
-                id="name"
-                type="text"
-                autoComplete="name"
-                placeholder="Alex Morgan"
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-                {...register('name')}
-              />
-              {errors.name && <p className="mt-1 text-xs text-rose-400">{errors.name.message}</p>}
-            </div>
+            <Input
+              label="Full name"
+              type="text"
+              autoComplete="name"
+              placeholder="Alex Morgan"
+              error={errors.name?.message}
+              {...register('name')}
+            />
 
-            <div>
-              <label htmlFor="email" className="block text-sm font-medium text-slate-300 mb-1.5">
-                Email
-              </label>
-              <input
-                id="email"
-                type="email"
-                autoComplete="email"
-                placeholder="you@example.com"
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-                {...register('email')}
-              />
-              {errors.email && <p className="mt-1 text-xs text-rose-400">{errors.email.message}</p>}
-            </div>
+            <Input
+              label="Email"
+              type="email"
+              autoComplete="email"
+              placeholder="you@example.com"
+              error={errors.email?.message}
+              {...register('email')}
+            />
 
-            <div>
-              <label htmlFor="password" className="block text-sm font-medium text-slate-300 mb-1.5">
-                Password
-              </label>
-              <input
-                id="password"
-                type="password"
-                autoComplete="new-password"
-                placeholder="At least 6 characters"
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-                {...register('password')}
-              />
-              {errors.password && (
-                <p className="mt-1 text-xs text-rose-400">{errors.password.message}</p>
-              )}
-            </div>
+            <Input
+              label="Password"
+              type="password"
+              autoComplete="new-password"
+              placeholder="At least 6 characters"
+              error={errors.password?.message}
+              {...register('password')}
+            />
 
-            <button
+            <Button
               type="submit"
-              disabled={isSubmitting || !isConfigured}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="w-full"
+              isLoading={isSubmitting}
+              disabled={!isConfigured}
             >
               <UserPlus className="h-4 w-4" />
               {isSubmitting ? 'Creating account...' : 'Create account'}
-            </button>
+            </Button>
           </form>
         )}
 
