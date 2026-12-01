@@ -1,6 +1,6 @@
 import { BellPlus, Calendar, Clock, Eye, Pencil, Play, Square, Trash2 } from 'lucide-react';
 import { Badge, Button, Card, CardContent } from '../../components/ui';
-import { formatDurationHms, formatDurationHuman } from '../../lib/utils';
+import { cn, formatDurationHms, formatDurationHuman } from '../../lib/utils';
 import type { TaskDto, TaskPriority, TaskStatus } from '../../types/api';
 import { useElapsedSeconds } from '../time-tracking/useTimeTracking';
 
@@ -49,6 +49,8 @@ export function TaskCard({
 }: TaskCardProps) {
   const isTracking = Boolean(activeTimerStartedAt) || task.isTracking;
   const liveElapsed = useElapsedSeconds(isTracking ? activeTimerStartedAt : null);
+  const displayTotalSeconds =
+    task.totalTrackedSeconds + (isTracking && activeTimerStartedAt ? liveElapsed : 0);
 
   const startDisabledReason =
     task.status === 'COMPLETED'
@@ -59,14 +61,15 @@ export function TaskCard({
 
   return (
     <Card
-      className={
+      className={cn(
+        'transition-all duration-200',
         isTracking
-          ? 'border-emerald-500/40 bg-slate-900/90 transition-colors'
-          : 'transition-colors hover:border-slate-700/90'
-      }
+          ? 'border-emerald-500/45 bg-slate-900/95 shadow-lg shadow-emerald-950/20'
+          : 'hover:border-slate-700/90',
+      )}
     >
       <CardContent className="p-5 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0 flex-1 space-y-2">
+        <div className="min-w-0 flex-1 space-y-2.5">
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant={STATUS_BADGE[task.status].variant}>
               {STATUS_BADGE[task.status].label}
@@ -75,9 +78,14 @@ export function TaskCard({
               {PRIORITY_BADGE[task.priority].label}
             </Badge>
             {isTracking && (
-              <Badge variant="emerald">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                Tracking {activeTimerStartedAt ? formatDurationHms(liveElapsed) : ''}
+              <Badge variant="emerald" className="px-3 py-1 text-xs font-semibold">
+                <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+                <span>Tracking</span>
+                {activeTimerStartedAt && (
+                  <span className="font-mono tabular-nums text-emerald-200">
+                    {formatDurationHms(liveElapsed)}
+                  </span>
+                )}
               </Badge>
             )}
           </div>
@@ -94,16 +102,48 @@ export function TaskCard({
             <p className="text-sm text-slate-400 line-clamp-2">{task.description}</p>
           )}
 
-          <div className="flex flex-wrap items-center gap-4 pt-1 text-xs text-slate-400">
-            <span className="inline-flex items-center gap-1.5">
-              <Clock className="h-3.5 w-3.5 text-slate-500" />
-              {formatDurationHuman(task.totalTrackedSeconds)}
-            </span>
+          <div className="flex flex-wrap items-center gap-3 pt-1.5">
+            <div
+              className={cn(
+                'inline-flex items-center gap-2.5 rounded-xl border px-3.5 py-2 transition-colors',
+                isTracking
+                  ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-100'
+                  : displayTotalSeconds > 0
+                    ? 'border-indigo-500/30 bg-indigo-500/10 text-indigo-100'
+                    : 'border-slate-800 bg-slate-950/70 text-slate-300',
+              )}
+            >
+              <Clock
+                className={cn(
+                  'h-4 w-4 shrink-0',
+                  isTracking
+                    ? 'text-emerald-400'
+                    : displayTotalSeconds > 0
+                      ? 'text-indigo-400'
+                      : 'text-slate-500',
+                )}
+              />
+              <div className="flex items-baseline gap-2">
+                <span className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+                  Total
+                </span>
+                <span
+                  data-testid={`task-total-hms-${task.id}`}
+                  className="font-mono text-sm font-semibold tracking-tight tabular-nums text-white"
+                >
+                  {formatDurationHms(displayTotalSeconds)}
+                </span>
+                <span className="text-xs font-medium text-slate-400">
+                  {formatDurationHuman(displayTotalSeconds)}
+                </span>
+              </div>
+            </div>
+
             {task.dueDate && (
-              <span className="inline-flex items-center gap-1.5">
-                <Calendar className="h-3.5 w-3.5 text-slate-500" />
-                Due {new Date(task.dueDate).toLocaleDateString()}
-              </span>
+              <div className="inline-flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-2 text-xs text-slate-300">
+                <Calendar className="h-4 w-4 text-slate-500 shrink-0" />
+                <span>Due {new Date(task.dueDate).toLocaleDateString()}</span>
+              </div>
             )}
           </div>
         </div>

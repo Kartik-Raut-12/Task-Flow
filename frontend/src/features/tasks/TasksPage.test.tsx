@@ -69,6 +69,7 @@ describe('TasksPage', () => {
     renderTasksPage();
 
     expect(await screen.findByText('Finalize API documentation')).toBeInTheDocument();
+    expect(screen.getByTestId('task-total-hms-task-1')).toHaveTextContent('01:00:00');
     expect(screen.getByText('1h')).toBeInTheDocument();
     expect(screen.getByText('High', { selector: 'span' })).toBeInTheDocument();
   });
