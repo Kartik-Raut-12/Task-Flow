@@ -1,3 +1,10 @@
+import type {
+  HealthStatus,
+  UpdateProfilePayload,
+  UpdateSettingsPayload,
+  UserProfile,
+  UserSettings,
+} from '../types/api';
 import { supabase } from './supabase';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api/v1';
@@ -31,27 +38,7 @@ export class ApiError extends Error {
   }
 }
 
-export interface HealthStatus {
-  status: string;
-  database: string;
-  timestamp: string;
-}
-
-export interface UserSettings {
-  timezone: string;
-  dailyGoalMinutes: number;
-  weekStartsOn: number;
-  inAppReminders: boolean;
-}
-
-export interface UserProfile {
-  id: string;
-  email: string;
-  name: string | null;
-  avatarUrl: string | null;
-  settings: UserSettings;
-  createdAt: string;
-}
+export type { HealthStatus, UserProfile, UserSettings };
 
 async function getAccessToken(): Promise<string | null> {
   if (!supabase) {
@@ -61,9 +48,18 @@ async function getAccessToken(): Promise<string | null> {
   return data.session?.access_token ?? null;
 }
 
-export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
-  const token = await getAccessToken();
+async function refreshAccessToken(): Promise<string | null> {
+  if (!supabase) {
+    return null;
+  }
+  const { data, error } = await supabase.auth.refreshSession();
+  if (error) {
+    return null;
+  }
+  return data.session?.access_token ?? null;
+}
 
+async function executeFetch(path: string, init: RequestInit | undefined, token: string | null) {
   const headers = new Headers(init?.headers);
   if (!headers.has('Content-Type') && init?.body) {
     headers.set('Content-Type', 'application/json');
@@ -72,10 +68,23 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
     headers.set('Authorization', `Bearer ${token}`);
   }
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
+  return fetch(`${API_BASE_URL}${path}`, {
     ...init,
     headers,
   });
+}
+
+export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = await getAccessToken();
+  let response = await executeFetch(path, init, token);
+
+  // Retry once after refreshing Supabase session if access token expired
+  if (response.status === 401 && supabase && token) {
+    const refreshedToken = await refreshAccessToken();
+    if (refreshedToken) {
+      response = await executeFetch(path, init, refreshedToken);
+    }
+  }
 
   if (response.status === 204) {
     return undefined as T;
@@ -104,4 +113,18 @@ export function fetchHealth(): Promise<HealthStatus> {
 
 export function fetchMyProfile(): Promise<UserProfile> {
   return apiRequest<UserProfile>('/users/me');
+}
+
+export function updateMyProfile(payload: UpdateProfilePayload): Promise<UserProfile> {
+  return apiRequest<UserProfile>('/users/me', {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateMySettings(payload: UpdateSettingsPayload): Promise<UserSettings> {
+  return apiRequest<UserSettings>('/settings', {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
 }
