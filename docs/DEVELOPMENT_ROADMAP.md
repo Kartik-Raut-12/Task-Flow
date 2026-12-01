@@ -45,7 +45,7 @@ This document operationalizes the phases defined in [PROJECT_ROADMAP.md](../PROJ
   - Build `AppShell`, responsive sidebar/header, `api-client.ts`, TanStack Query setup, reusable UI primitives (`Button`, `Input`, `Modal`, `Badge`, `Card`, `EmptyState`)
 - **Verification Gate:** Authenticated navigation works across desktop and mobile viewports; type-check and lint pass.
 
-## Phase 5 — Task Management
+## Phase 5 — Task Management ✅ *Completed*
 
 - **Scope:**
   - Backend `tasks` module (`POST/GET/PATCH/DELETE /tasks`) with Zod validation, pagination, search/filters, and soft delete
