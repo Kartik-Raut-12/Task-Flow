@@ -38,7 +38,7 @@ This checklist walks through deploying **Task-Flow** across **Supabase** (Postgr
    - `SUPABASE_URL=https://<your-ref>.supabase.co`
    - `SUPABASE_JWT_SECRET=<your-supabase-jwt-secret>`
    - `GEMINI_API_KEY=<your-gemini-api-key>` *(optional)*
-   - `GEMINI_MODEL=gemini-2.5-flash`
+   - `GEMINI_MODEL=gemini-flash-lite-latest`
 4. After deployment, verify:
    ```bash
    curl https://your-render-service.onrender.com/api/v1/health

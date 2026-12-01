@@ -98,7 +98,7 @@ cp frontend/.env.example frontend/.env
 | `SUPABASE_URL` | Yes | Supabase project URL (`https://<ref>.supabase.co`) |
 | `SUPABASE_JWT_SECRET` | Optional | Legacy HS256 JWT secret (used alongside JWKS verification) |
 | `GEMINI_API_KEY` | Optional | Google Gemini API key (returns `503 AI_UNAVAILABLE` when unset) |
-| `GEMINI_MODEL` | Optional | Gemini model ID (defaults to `gemini-2.5-flash`) |
+| `GEMINI_MODEL` | Optional | Gemini model ID (defaults to `gemini-flash-lite-latest`) |
 
 #### Frontend (`frontend/.env`)
 
