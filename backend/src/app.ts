@@ -6,6 +6,7 @@ import { checkDatabaseConnection } from './config/database.js';
 import { env } from './config/env.js';
 import { errorHandler } from './middlewares/error-handler.js';
 import { notFoundHandler } from './middlewares/not-found.js';
+import { usersRouter } from './modules/users/user.routes.js';
 import { asyncHandler } from './utils/async-handler.js';
 
 export function createApp() {
@@ -60,6 +61,8 @@ export function createApp() {
       });
     }),
   );
+
+  app.use('/api/v1', usersRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

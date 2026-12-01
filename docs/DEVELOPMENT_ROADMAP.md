@@ -31,7 +31,7 @@ This document operationalizes the phases defined in [PROJECT_ROADMAP.md](../PROJ
   - Generate Prisma Client and seed script (`prisma/seed.ts`)
 - **Verification Gate:** Migration applies cleanly; `GET /api/v1/health` reports `database: "connected"`; partial unique index rejects duplicate active `TimeLog` inserts in DB test.
 
-## Phase 3 — Authentication & User Isolation
+## Phase 3 — Authentication & User Isolation ✅ *Completed*
 
 - **Scope:**
   - Configure Supabase Auth in frontend (`supabase.ts`, `AuthContext`, Login/Signup pages, `ProtectedRoute`)
