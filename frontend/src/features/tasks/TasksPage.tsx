@@ -17,6 +17,7 @@ import type {
   UpdateTaskPayload,
 } from '../../types/api';
 import { useActiveTimer, useTimerMutations } from '../time-tracking/useTimeTracking';
+import { TaskReminderModal } from '../reminders/TaskReminderModal';
 import { TaskCard } from './TaskCard';
 import { TaskDetailModal } from './TaskDetailModal';
 import { TaskFormModal } from './TaskFormModal';
@@ -36,6 +37,7 @@ export function TasksPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<TaskDto | null>(null);
   const [detailTaskId, setDetailTaskId] = useState<string | null>(null);
+  const [reminderTask, setReminderTask] = useState<TaskDto | null>(null);
   const [deletingTask, setDeletingTask] = useState<TaskDto | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -285,6 +287,7 @@ export function TasksPage() {
                   updateMutation.mutate({ id, payload: { status } });
                 }}
                 onView={(id) => setDetailTaskId(id)}
+                onRemind={(t) => setReminderTask(t)}
                 onEdit={openEditModal}
                 onDelete={(t) => {
                   setActionError(null);
@@ -336,6 +339,8 @@ export function TasksPage() {
       />
 
       <TaskDetailModal taskId={detailTaskId} onClose={() => setDetailTaskId(null)} />
+
+      <TaskReminderModal task={reminderTask} onClose={() => setReminderTask(null)} />
 
       <ConfirmDialog
         open={Boolean(deletingTask)}

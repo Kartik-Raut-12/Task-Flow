@@ -1,6 +1,6 @@
-import { Bell, Menu } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Menu } from 'lucide-react';
 import { useAuth } from '../../features/auth/auth-context';
+import { NotificationBell } from '../../features/reminders/NotificationBell';
 import { ActiveTimerBar } from '../../features/time-tracking/ActiveTimerBar';
 import { Badge } from '../ui';
 
@@ -31,14 +31,7 @@ export function TopBar({ onOpenMobileNav }: TopBarProps) {
           {profile?.settings.timezone ?? 'UTC'}
         </Badge>
 
-        {/* Notification bell slot (wired in Phase 11) */}
-        <Link
-          to="/settings"
-          aria-label="Notifications and preferences"
-          className="relative inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-800 bg-slate-900 text-slate-300 hover:bg-slate-800 hover:text-white transition-colors"
-        >
-          <Bell className="h-4 w-4" />
-        </Link>
+        <NotificationBell />
       </div>
     </header>
   );

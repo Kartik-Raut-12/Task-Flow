@@ -221,3 +221,83 @@ export interface AiTaskSuggestDto {
   suggestedTitle: string;
   suggestedDescription: string;
 }
+
+export interface WeeklyDailyBreakdownItem {
+  date: string;
+  dayLabel: string;
+  trackedSeconds: number;
+  sessionsCount: number;
+  completedTasksCount: number;
+}
+
+export interface WeeklyAnalyticsDto {
+  weekStart: string;
+  weekEnd: string;
+  timezone: string;
+  totalTrackedSeconds: number;
+  averageDailySeconds: number;
+  completedTasksCount: number;
+  dailyBreakdown: WeeklyDailyBreakdownItem[];
+}
+
+export interface ProductivityTaskItem {
+  taskId: string;
+  title: string;
+  isTaskDeleted: boolean;
+  trackedSeconds: number;
+  percentage: number;
+}
+
+export interface ProductivityAnalyticsDto {
+  range: '7d' | '30d';
+  timezone: string;
+  totalTrackedSeconds: number;
+  byTask: ProductivityTaskItem[];
+  byPriority: {
+    LOW: number;
+    MEDIUM: number;
+    HIGH: number;
+  };
+}
+
+export interface ReminderDto {
+  id: string;
+  userId: string;
+  taskId: string;
+  taskTitle: string;
+  remindAt: string;
+  message: string | null;
+  status: ReminderStatus;
+  triggeredAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateReminderPayload {
+  taskId: string;
+  remindAt: string;
+  message?: string | null;
+}
+
+export interface UpdateReminderPayload {
+  remindAt?: string;
+  message?: string | null;
+  status?: 'PENDING' | 'DISMISSED';
+}
+
+export interface NotificationDto {
+  id: string;
+  userId: string;
+  reminderId: string | null;
+  type: 'REMINDER_DUE' | 'SYSTEM';
+  title: string;
+  body: string | null;
+  isRead: boolean;
+  readAt: string | null;
+  createdAt: string;
+}
+
+export interface NotificationsListDto {
+  notifications: NotificationDto[];
+  unreadCount: number;
+}

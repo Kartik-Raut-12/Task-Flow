@@ -2,13 +2,18 @@ import type {
   ActiveTimerDto,
   AiTaskSuggestDto,
   AiTaskSuggestPayload,
+  CreateReminderPayload,
   CreateTaskPayload,
   DailyDashboardDto,
   HealthStatus,
   ListTasksParams,
   ListTimeLogsParams,
+  NotificationsListDto,
   PaginatedResponse,
   PaginationMeta,
+  ProductivityAnalyticsDto,
+  ReminderDto,
+  ReminderStatus,
   StartedTimerDto,
   StartTimerPayload,
   StoppedTimerDto,
@@ -17,11 +22,13 @@ import type {
   TaskDto,
   TimeLogDto,
   UpdateProfilePayload,
+  UpdateReminderPayload,
   UpdateSettingsPayload,
   UpdateTaskPayload,
   UpdateTimeLogPayload,
   UserProfile,
   UserSettings,
+  WeeklyAnalyticsDto,
 } from '../types/api';
 import { supabase } from './supabase';
 
@@ -277,5 +284,75 @@ export function suggestTaskDetails(payload: AiTaskSuggestPayload): Promise<AiTas
   return apiRequest<AiTaskSuggestDto>('/ai/tasks/suggest', {
     method: 'POST',
     body: JSON.stringify(payload),
+  });
+}
+
+export function fetchWeeklyAnalytics(startDate?: string): Promise<WeeklyAnalyticsDto> {
+  const qs = startDate ? `?startDate=${encodeURIComponent(startDate)}` : '';
+  return apiRequest<WeeklyAnalyticsDto>(`/analytics/weekly${qs}`);
+}
+
+export function fetchProductivityAnalytics(
+  range: '7d' | '30d' = '7d',
+): Promise<ProductivityAnalyticsDto> {
+  return apiRequest<ProductivityAnalyticsDto>(`/analytics/productivity?range=${range}`);
+}
+
+export function fetchReminders(params?: {
+  status?: ReminderStatus;
+  taskId?: string;
+}): Promise<ReminderDto[]> {
+  const query = new URLSearchParams();
+  if (params?.status) query.set('status', params.status);
+  if (params?.taskId) query.set('taskId', params.taskId);
+  const qs = query.toString();
+  return apiRequest<ReminderDto[]>(`/reminders${qs ? `?${qs}` : ''}`);
+}
+
+export function createReminder(payload: CreateReminderPayload): Promise<ReminderDto> {
+  return apiRequest<ReminderDto>('/reminders', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateReminder(
+  reminderId: string,
+  payload: UpdateReminderPayload,
+): Promise<ReminderDto> {
+  return apiRequest<ReminderDto>(`/reminders/${reminderId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteReminder(reminderId: string): Promise<void> {
+  return apiRequest<void>(`/reminders/${reminderId}`, {
+    method: 'DELETE',
+  });
+}
+
+export async function fetchNotifications(params?: {
+  unreadOnly?: boolean;
+  page?: number;
+  limit?: number;
+}): Promise<NotificationsListDto> {
+  const query = new URLSearchParams();
+  if (params?.unreadOnly !== undefined) query.set('unreadOnly', String(params.unreadOnly));
+  if (params?.page) query.set('page', String(params.page));
+  if (params?.limit) query.set('limit', String(params.limit));
+  const qs = query.toString();
+  return apiRequest<NotificationsListDto>(`/notifications${qs ? `?${qs}` : ''}`);
+}
+
+export function markNotificationRead(notificationId: string): Promise<void> {
+  return apiRequest<void>(`/notifications/${notificationId}/read`, {
+    method: 'PATCH',
+  });
+}
+
+export function markAllNotificationsRead(): Promise<{ updatedCount: number }> {
+  return apiRequest<{ updatedCount: number }>('/notifications/read-all', {
+    method: 'PATCH',
   });
 }

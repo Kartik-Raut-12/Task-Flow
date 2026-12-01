@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { Sparkles } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { ErrorBanner } from '../../components/common/ErrorBanner';
@@ -30,15 +30,14 @@ export interface TaskFormModalProps {
   onSubmitEdit: (taskId: string, payload: UpdateTaskPayload) => void;
 }
 
-export function TaskFormModal({
-  open,
+function TaskFormBody({
   onClose,
   editingTask,
   isSubmitting,
   errorMessage,
   onSubmitCreate,
   onSubmitEdit,
-}: TaskFormModalProps) {
+}: Omit<TaskFormModalProps, 'open'>) {
   const isEditing = Boolean(editingTask);
   const [aiInput, setAiInput] = useState('');
   const [capturedRawInput, setCapturedRawInput] = useState<string | null>(null);
@@ -47,18 +46,25 @@ export function TaskFormModal({
   const {
     register,
     handleSubmit,
-    reset,
     setValue,
     formState: { errors },
   } = useForm<TaskFormValues>({
     resolver: zodResolver(taskFormSchema),
-    defaultValues: {
-      title: '',
-      description: '',
-      priority: 'MEDIUM',
-      status: 'PENDING',
-      dueDate: '',
-    },
+    defaultValues: editingTask
+      ? {
+          title: editingTask.title,
+          description: editingTask.description ?? '',
+          priority: editingTask.priority,
+          status: editingTask.status,
+          dueDate: toDatetimeLocalValue(editingTask.dueDate),
+        }
+      : {
+          title: '',
+          description: '',
+          priority: 'MEDIUM',
+          status: 'PENDING',
+          dueDate: '',
+        },
   });
 
   const aiMutation = useMutation({
@@ -76,33 +82,6 @@ export function TaskFormModal({
       setAiNotice(err instanceof Error ? err.message : 'AI suggestion unavailable');
     },
   });
-
-  useEffect(() => {
-    if (!open) return;
-    setAiInput('');
-    setCapturedRawInput(null);
-    setAiNotice(null);
-    aiMutation.reset();
-
-    if (editingTask) {
-      reset({
-        title: editingTask.title,
-        description: editingTask.description ?? '',
-        priority: editingTask.priority,
-        status: editingTask.status,
-        dueDate: toDatetimeLocalValue(editingTask.dueDate),
-      });
-    } else {
-      reset({
-        title: '',
-        description: '',
-        priority: 'MEDIUM',
-        status: 'PENDING',
-        dueDate: '',
-      });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, editingTask, reset]);
 
   function handleFormSubmit(values: TaskFormValues) {
     const dueDateIso = values.dueDate ? new Date(values.dueDate).toISOString() : null;
@@ -129,16 +108,7 @@ export function TaskFormModal({
   }
 
   return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title={isEditing ? 'Edit Task' : 'Create Task'}
-      description={
-        isEditing
-          ? 'Update task details, priority, or status.'
-          : 'Describe your task or use Gemini AI to structure a title and description.'
-      }
-    >
+    <>
       {errorMessage && (
         <div className="mb-4">
           <ErrorBanner message={errorMessage} />
@@ -231,6 +201,43 @@ export function TaskFormModal({
           </Button>
         </div>
       </form>
+    </>
+  );
+}
+
+export function TaskFormModal({
+  open,
+  onClose,
+  editingTask,
+  isSubmitting,
+  errorMessage,
+  onSubmitCreate,
+  onSubmitEdit,
+}: TaskFormModalProps) {
+  const isEditing = Boolean(editingTask);
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={isEditing ? 'Edit Task' : 'Create Task'}
+      description={
+        isEditing
+          ? 'Update task details, priority, or status.'
+          : 'Describe your task or use Gemini AI to structure a title and description.'
+      }
+    >
+      {open && (
+        <TaskFormBody
+          key={editingTask?.id ?? 'new'}
+          onClose={onClose}
+          editingTask={editingTask}
+          isSubmitting={isSubmitting}
+          errorMessage={errorMessage}
+          onSubmitCreate={onSubmitCreate}
+          onSubmitEdit={onSubmitEdit}
+        />
+      )}
     </Modal>
   );
 }

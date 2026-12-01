@@ -1,4 +1,4 @@
-import { Calendar, Clock, Eye, Pencil, Play, Square, Trash2 } from 'lucide-react';
+import { BellPlus, Calendar, Clock, Eye, Pencil, Play, Square, Trash2 } from 'lucide-react';
 import { Badge, Button, Card, CardContent } from '../../components/ui';
 import { formatDurationHms, formatDurationHuman } from '../../lib/utils';
 import type { TaskDto, TaskPriority, TaskStatus } from '../../types/api';
@@ -28,6 +28,7 @@ export interface TaskCardProps {
   onStopTimer: () => void;
   onStatusChange: (taskId: string, status: TaskStatus) => void;
   onView: (taskId: string) => void;
+  onRemind: (task: TaskDto) => void;
   onEdit: (task: TaskDto) => void;
   onDelete: (task: TaskDto) => void;
 }
@@ -42,6 +43,7 @@ export function TaskCard({
   onStopTimer,
   onStatusChange,
   onView,
+  onRemind,
   onEdit,
   onDelete,
 }: TaskCardProps) {
@@ -154,6 +156,14 @@ export function TaskCard({
               onClick={() => onView(task.id)}
             >
               <Eye className="h-3.5 w-3.5" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label={`Remind ${task.title}`}
+              onClick={() => onRemind(task)}
+            >
+              <BellPlus className="h-3.5 w-3.5" />
             </Button>
             <Button
               variant="ghost"
