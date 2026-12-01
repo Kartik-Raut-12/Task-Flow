@@ -51,20 +51,23 @@ describe('TaskReminderModal', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(apiClient.fetchReminders).mockResolvedValue([
-      {
-        id: 'rem-1',
-        userId: 'user-1',
-        taskId: 'task-1',
-        taskTitle: 'Review PR',
-        remindAt: futureIso,
-        message: 'Check CI status',
-        status: 'PENDING',
-        triggeredAt: null,
-        createdAt: '2026-12-01T10:00:00.000Z',
-        updatedAt: '2026-12-01T10:00:00.000Z',
-      },
-    ]);
+    vi.mocked(apiClient.fetchReminders).mockResolvedValue({
+      items: [
+        {
+          id: 'rem-1',
+          userId: 'user-1',
+          taskId: 'task-1',
+          taskTitle: 'Review PR',
+          remindAt: futureIso,
+          message: 'Check CI status',
+          status: 'PENDING',
+          triggeredAt: null,
+          createdAt: '2026-12-01T10:00:00.000Z',
+          updatedAt: '2026-12-01T10:00:00.000Z',
+        },
+      ],
+      meta: { page: 1, limit: 10, total: 1, totalPages: 1 },
+    });
   });
 
   it('rejects past reminder dates, creates a future reminder, dismisses, and deletes', async () => {
@@ -131,6 +134,38 @@ describe('TaskReminderModal', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete reminder' }));
     await waitFor(() => {
       expect(apiClient.deleteReminder).toHaveBeenCalledWith('rem-1');
+    });
+  });
+
+  it('paginates scheduled reminders when totalPages > 1', async () => {
+    vi.mocked(apiClient.fetchReminders).mockResolvedValue({
+      items: [
+        {
+          id: 'rem-1',
+          userId: 'user-1',
+          taskId: 'task-1',
+          taskTitle: 'Review PR',
+          remindAt: futureIso,
+          message: 'First page reminder',
+          status: 'PENDING',
+          triggeredAt: null,
+          createdAt: '2026-12-01T10:00:00.000Z',
+          updatedAt: '2026-12-01T10:00:00.000Z',
+        },
+      ],
+      meta: { page: 1, limit: 10, total: 12, totalPages: 2 },
+    });
+
+    renderModal();
+    expect(await screen.findByText('Page 1 of 2')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await waitFor(() => {
+      expect(apiClient.fetchReminders).toHaveBeenCalledWith({
+        taskId: 'task-1',
+        page: 2,
+        limit: 10,
+      });
     });
   });
 });

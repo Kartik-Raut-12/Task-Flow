@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BellOff, BellPlus, Trash2 } from 'lucide-react';
-import { useContext } from 'react';
+import { useContext, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { ErrorBanner } from '../../components/common/ErrorBanner';
@@ -40,10 +40,11 @@ function TaskReminderBody({ task }: { task: TaskDto }) {
   const queryClient = useQueryClient();
   const authCtx = useContext(AuthContext);
   const inAppDisabled = authCtx?.profile?.settings.inAppReminders === false;
+  const [page, setPage] = useState(1);
 
   const remindersQuery = useQuery({
-    queryKey: ['reminders', task.id],
-    queryFn: () => fetchReminders({ taskId: task.id }),
+    queryKey: ['reminders', task.id, page],
+    queryFn: () => fetchReminders({ taskId: task.id, page, limit: 10 }),
     staleTime: 0,
   });
 
@@ -182,61 +183,91 @@ function TaskReminderBody({ task }: { task: TaskDto }) {
             }
             onRetry={() => void remindersQuery.refetch()}
           />
-        ) : (remindersQuery.data ?? []).length === 0 ? (
+        ) : (remindersQuery.data?.items ?? []).length === 0 ? (
           <p className="text-xs text-slate-500">No reminders set for this task yet.</p>
         ) : (
-          <ul className="space-y-2 max-h-48 overflow-y-auto pr-1">
-            {(remindersQuery.data ?? []).map((rem) => (
-              <li
-                key={rem.id}
-                className="flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/60 px-3 py-2 text-xs"
-              >
-                <div className="min-w-0 space-y-0.5">
-                  <div className="flex items-center gap-2">
-                    <span className="text-slate-200 font-medium">
-                      {new Date(rem.remindAt).toLocaleString()}
-                    </span>
-                    <Badge
-                      variant={
-                        rem.status === 'PENDING'
-                          ? 'indigo'
-                          : rem.status === 'TRIGGERED'
-                            ? 'emerald'
-                            : 'neutral'
-                      }
-                    >
-                      {rem.status}
-                    </Badge>
+          <>
+            <ul className="space-y-2 max-h-48 overflow-y-auto pr-1">
+              {(remindersQuery.data?.items ?? []).map((rem) => (
+                <li
+                  key={rem.id}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/60 px-3 py-2 text-xs"
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="flex items-center gap-2">
+                      <span className="text-slate-200 font-medium">
+                        {new Date(rem.remindAt).toLocaleString()}
+                      </span>
+                      <Badge
+                        variant={
+                          rem.status === 'PENDING'
+                            ? 'indigo'
+                            : rem.status === 'TRIGGERED'
+                              ? 'emerald'
+                              : 'neutral'
+                        }
+                      >
+                        {rem.status}
+                      </Badge>
+                    </div>
+                    {rem.message && <p className="truncate text-slate-400">{rem.message}</p>}
                   </div>
-                  {rem.message && <p className="truncate text-slate-400">{rem.message}</p>}
-                </div>
-                <div className="flex items-center gap-1 shrink-0">
-                  {rem.status === 'PENDING' && (
+                  <div className="flex items-center gap-1 shrink-0">
+                    {rem.status === 'PENDING' && (
+                      <button
+                        type="button"
+                        aria-label="Dismiss reminder"
+                        title="Dismiss reminder"
+                        disabled={dismissMutation.isPending}
+                        onClick={() => dismissMutation.mutate(rem.id)}
+                        className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-slate-200 disabled:opacity-50"
+                      >
+                        <BellOff className="h-3.5 w-3.5" />
+                      </button>
+                    )}
                     <button
                       type="button"
-                      aria-label="Dismiss reminder"
-                      title="Dismiss reminder"
-                      disabled={dismissMutation.isPending}
-                      onClick={() => dismissMutation.mutate(rem.id)}
-                      className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-slate-200 disabled:opacity-50"
+                      aria-label="Delete reminder"
+                      title="Delete reminder"
+                      disabled={deleteMutation.isPending}
+                      onClick={() => deleteMutation.mutate(rem.id)}
+                      className="rounded-lg p-1 text-rose-400 hover:bg-rose-500/10 disabled:opacity-50"
                     >
-                      <BellOff className="h-3.5 w-3.5" />
+                      <Trash2 className="h-3.5 w-3.5" />
                     </button>
-                  )}
-                  <button
+                  </div>
+                </li>
+              ))}
+            </ul>
+
+            {remindersQuery.data?.meta && remindersQuery.data.meta.totalPages > 1 && (
+              <div className="flex items-center justify-between pt-2 text-[11px] text-slate-400">
+                <span>
+                  Page {remindersQuery.data.meta.page} of {remindersQuery.data.meta.totalPages}
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <Button
                     type="button"
-                    aria-label="Delete reminder"
-                    title="Delete reminder"
-                    disabled={deleteMutation.isPending}
-                    onClick={() => deleteMutation.mutate(rem.id)}
-                    className="rounded-lg p-1 text-rose-400 hover:bg-rose-500/10 disabled:opacity-50"
+                    variant="secondary"
+                    size="sm"
+                    disabled={page <= 1}
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                    Previous
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    disabled={page >= remindersQuery.data.meta.totalPages}
+                    onClick={() => setPage((p) => p + 1)}
+                  >
+                    Next
+                  </Button>
                 </div>
-              </li>
-            ))}
-          </ul>
+              </div>
+            )}
+          </>
         )}
       </div>
     </>

@@ -10,11 +10,12 @@ import {
 export function NotificationBell() {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
+  const [page, setPage] = useState(1);
   const containerRef = useRef<HTMLDivElement>(null);
 
   const { data, isError, refetch } = useQuery({
-    queryKey: ['notifications'],
-    queryFn: () => fetchNotifications({ limit: 20 }),
+    queryKey: ['notifications', page],
+    queryFn: () => fetchNotifications({ page, limit: 10 }),
     staleTime: 0,
     refetchInterval: 15_000,
     refetchOnWindowFocus: true,
@@ -30,6 +31,7 @@ export function NotificationBell() {
   const markAllMutation = useMutation({
     mutationFn: () => markAllNotificationsRead(),
     onSuccess: async () => {
+      setPage(1);
       await queryClient.invalidateQueries({ queryKey: ['notifications'] });
     },
   });
@@ -67,6 +69,7 @@ export function NotificationBell() {
 
   const unreadCount = data?.unreadCount ?? 0;
   const notifications = data?.notifications ?? [];
+  const meta = data?.meta;
 
   return (
     <div ref={containerRef} className="relative">
@@ -153,6 +156,32 @@ export function NotificationBell() {
               ))
             )}
           </div>
+
+          {meta && meta.totalPages > 1 && (
+            <div className="flex items-center justify-between border-t border-slate-800 px-4 py-2 text-[11px] text-slate-400">
+              <span>
+                Page {meta.page} of {meta.totalPages}
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={page <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className="rounded-lg border border-slate-700 px-2 py-1 text-slate-200 hover:bg-slate-800 disabled:opacity-40"
+                >
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  disabled={page >= meta.totalPages}
+                  onClick={() => setPage((p) => p + 1)}
+                  className="rounded-lg border border-slate-700 px-2 py-1 text-slate-200 hover:bg-slate-800 disabled:opacity-40"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

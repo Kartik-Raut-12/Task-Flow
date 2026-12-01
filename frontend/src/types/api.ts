@@ -300,4 +300,5 @@ export interface NotificationDto {
 export interface NotificationsListDto {
   notifications: NotificationDto[];
   unreadCount: number;
+  meta?: PaginationMeta;
 }

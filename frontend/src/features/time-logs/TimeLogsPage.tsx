@@ -33,8 +33,20 @@ export function TimeLogsPage() {
   };
 
   const { data: tasksData } = useQuery({
-    queryKey: ['tasks', { page: 1, limit: 100 }],
-    queryFn: () => fetchTasks({ page: 1, limit: 100 }),
+    queryKey: ['tasks', 'filter-options'],
+    queryFn: async () => {
+      const first = await fetchTasks({ page: 1, limit: 100 });
+      if (first.meta.totalPages <= 1) {
+        return first;
+      }
+      const allItems = [...first.items];
+      const maxPages = Math.min(first.meta.totalPages, 10);
+      for (let p = 2; p <= maxPages; p += 1) {
+        const next = await fetchTasks({ page: p, limit: 100 });
+        allItems.push(...next.items);
+      }
+      return { items: allItems, meta: first.meta };
+    },
   });
 
   const { data, isLoading, isError, error, refetch } = useQuery({

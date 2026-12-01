@@ -298,15 +298,30 @@ export function fetchProductivityAnalytics(
   return apiRequest<ProductivityAnalyticsDto>(`/analytics/productivity?range=${range}`);
 }
 
-export function fetchReminders(params?: {
+export async function fetchReminders(params?: {
   status?: ReminderStatus;
   taskId?: string;
-}): Promise<ReminderDto[]> {
+  page?: number;
+  limit?: number;
+}): Promise<PaginatedResponse<ReminderDto>> {
   const query = new URLSearchParams();
   if (params?.status) query.set('status', params.status);
   if (params?.taskId) query.set('taskId', params.taskId);
+  if (params?.page) query.set('page', String(params.page));
+  if (params?.limit) query.set('limit', String(params.limit));
   const qs = query.toString();
-  return apiRequest<ReminderDto[]>(`/reminders${qs ? `?${qs}` : ''}`);
+  const result = await requestEnvelope<ReminderDto[], PaginationMeta>(
+    `/reminders${qs ? `?${qs}` : ''}`,
+  );
+  return {
+    items: result.data,
+    meta: result.meta ?? {
+      page: params?.page ?? 1,
+      limit: params?.limit ?? 20,
+      total: result.data.length,
+      totalPages: 1,
+    },
+  };
 }
 
 export function createReminder(payload: CreateReminderPayload): Promise<ReminderDto> {
@@ -342,7 +357,18 @@ export async function fetchNotifications(params?: {
   if (params?.page) query.set('page', String(params.page));
   if (params?.limit) query.set('limit', String(params.limit));
   const qs = query.toString();
-  return apiRequest<NotificationsListDto>(`/notifications${qs ? `?${qs}` : ''}`);
+  const result = await requestEnvelope<NotificationsListDto, PaginationMeta>(
+    `/notifications${qs ? `?${qs}` : ''}`,
+  );
+  return {
+    ...result.data,
+    meta: result.meta ?? {
+      page: params?.page ?? 1,
+      limit: params?.limit ?? 20,
+      total: result.data.notifications.length,
+      totalPages: 1,
+    },
+  };
 }
 
 export function markNotificationRead(notificationId: string): Promise<void> {

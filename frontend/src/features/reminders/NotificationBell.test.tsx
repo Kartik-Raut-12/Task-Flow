@@ -46,6 +46,7 @@ describe('NotificationBell', () => {
           createdAt: '2026-12-01T10:00:00.000Z',
         },
       ],
+      meta: { page: 1, limit: 10, total: 1, totalPages: 1 },
     });
     vi.mocked(apiClient.markNotificationRead).mockResolvedValue(undefined);
     vi.mocked(apiClient.markAllNotificationsRead).mockResolvedValue({ updatedCount: 1 });
@@ -70,6 +71,37 @@ describe('NotificationBell', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Mark all read' }));
     await waitFor(() => {
       expect(apiClient.markAllNotificationsRead).toHaveBeenCalled();
+    });
+  });
+
+  it('paginates notifications inside the popover when totalPages > 1', async () => {
+    vi.mocked(apiClient.fetchNotifications).mockResolvedValue({
+      unreadCount: 1,
+      notifications: [
+        {
+          id: 'notif-1',
+          userId: 'user-1',
+          reminderId: 'rem-1',
+          type: 'REMINDER_DUE',
+          title: 'Reminder: Submit report',
+          body: 'Send before 5 PM',
+          isRead: false,
+          readAt: null,
+          createdAt: '2026-12-01T10:00:00.000Z',
+        },
+      ],
+      meta: { page: 1, limit: 10, total: 15, totalPages: 2 },
+    });
+
+    renderBell();
+    expect(await screen.findByTestId('notification-unread-badge')).toHaveTextContent('1');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Notifications' }));
+    expect(await screen.findByText('Page 1 of 2')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await waitFor(() => {
+      expect(apiClient.fetchNotifications).toHaveBeenCalledWith({ page: 2, limit: 10 });
     });
   });
 });
