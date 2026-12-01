@@ -1,0 +1,146 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum TaskStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum ReminderStatus {
+  PENDING
+  TRIGGERED
+  DISMISSED
+}
+
+enum NotificationType {
+  REMINDER_DUE
+  SYSTEM
+}
+
+model User {
+  id        String   @id @db.Uuid
+  email     String   @unique
+  name      String?
+  avatarUrl String?  @map("avatar_url")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  settings      UserSettings?
+  tasks         Task[]
+  timeLogs      TimeLog[]
+  reminders     Reminder[]
+  notifications Notification[]
+
+  @@map("users")
+}
+
+model UserSettings {
+  id               String   @id @default(uuid()) @db.Uuid
+  userId           String   @unique @map("user_id") @db.Uuid
+  timezone         String   @default("UTC")
+  dailyGoalMinutes Int      @default(240) @map("daily_goal_minutes")
+  weekStartsOn     Int      @default(1) @map("week_starts_on") // 0 = Sunday, 1 = Monday
+  inAppReminders   Boolean  @default(true) @map("in_app_reminders")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_settings")
+}
+
+model Task {
+  id          String       @id @default(uuid()) @db.Uuid
+  userId      String       @map("user_id") @db.Uuid
+  title       String       @db.VarChar(200)
+  description String?      @db.Text
+  rawInput    String?      @map("raw_input") @db.VarChar(500)
+  status      TaskStatus   @default(PENDING)
+  priority    TaskPriority @default(MEDIUM)
+  dueDate     DateTime?    @map("due_date") @db.Timestamptz(3)
+  completedAt DateTime?    @map("completed_at") @db.Timestamptz(3)
+  deletedAt   DateTime?    @map("deleted_at") @db.Timestamptz(3)
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  timeLogs  TimeLog[]
+  reminders Reminder[]
+
+  @@index([userId, deletedAt, status])
+  @@index([userId, deletedAt, createdAt(sort: Desc)])
+  @@index([userId, dueDate])
+  @@map("tasks")
+}
+
+model TimeLog {
+  id              String    @id @default(uuid()) @db.Uuid
+  userId          String    @map("user_id") @db.Uuid
+  taskId          String    @map("task_id") @db.Uuid
+  startedAt       DateTime  @map("started_at") @db.Timestamptz(3)
+  endedAt         DateTime? @map("ended_at") @db.Timestamptz(3)
+  durationSeconds Int?      @map("duration_seconds")
+  notes           String?   @db.VarChar(500)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  task Task @relation(fields: [taskId], references: [id], onDelete: Restrict)
+
+  @@index([userId, startedAt(sort: Desc)])
+  @@index([userId, taskId, startedAt(sort: Desc)])
+  @@index([userId, endedAt])
+  @@map("time_logs")
+}
+
+model Reminder {
+  id          String         @id @default(uuid()) @db.Uuid
+  userId      String         @map("user_id") @db.Uuid
+  taskId      String         @map("task_id") @db.Uuid
+  remindAt    DateTime       @map("remind_at") @db.Timestamptz(3)
+  message     String?        @db.VarChar(300)
+  status      ReminderStatus @default(PENDING)
+  triggeredAt DateTime?      @map("triggered_at") @db.Timestamptz(3)
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  task         Task          @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  notification Notification?
+
+  @@index([status, remindAt])
+  @@index([userId, status, remindAt])
+  @@map("reminders")
+}
+
+model Notification {
+  id         String           @id @default(uuid()) @db.Uuid
+  userId     String           @map("user_id") @db.Uuid
+  reminderId String?          @unique @map("reminder_id") @db.Uuid
+  type       NotificationType @default(REMINDER_DUE)
+  title      String           @db.VarChar(200)
+  body       String?          @db.VarChar(500)
+  isRead     Boolean          @default(false) @map("is_read")
+  readAt     DateTime?        @map("read_at") @db.Timestamptz(3)
+  createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reminder Reminder? @relation(fields: [reminderId], references: [id], onDelete: SetNull)
+
+  @@index([userId, isRead, createdAt(sort: Desc)])
+  @@map("notifications")
+}

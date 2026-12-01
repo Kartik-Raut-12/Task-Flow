@@ -1,0 +1,68 @@
+import cors from 'cors';
+import express from 'express';
+import rateLimit from 'express-rate-limit';
+import helmet from 'helmet';
+import { checkDatabaseConnection } from './config/database.js';
+import { env } from './config/env.js';
+import { errorHandler } from './middlewares/error-handler.js';
+import { notFoundHandler } from './middlewares/not-found.js';
+import { asyncHandler } from './utils/async-handler.js';
+
+export function createApp() {
+  const app = express();
+
+  app.use(helmet());
+  app.use(
+    cors({
+      origin(origin, callback) {
+        // Allow requests without Origin (curl, health checks, server-to-server)
+        if (!origin || env.allowedOrigins.includes(origin)) {
+          callback(null, true);
+          return;
+        }
+        callback(new Error('Origin not allowed by CORS'));
+      },
+      credentials: true,
+    }),
+  );
+  app.use(express.json({ limit: '100kb' }));
+
+  app.use(
+    '/api',
+    rateLimit({
+      windowMs: 15 * 60 * 1000,
+      max: 300,
+      standardHeaders: true,
+      legacyHeaders: false,
+      message: {
+        success: false,
+        error: {
+          code: 'RATE_LIMIT_EXCEEDED',
+          message: 'Too many requests, please try again later',
+        },
+      },
+    }),
+  );
+
+  app.get(
+    '/api/v1/health',
+    asyncHandler(async (_req, res) => {
+      const database = await checkDatabaseConnection();
+      const statusCode = database === 'disconnected' ? 503 : 200;
+
+      res.status(statusCode).json({
+        success: database !== 'disconnected',
+        data: {
+          status: database === 'disconnected' ? 'degraded' : 'ok',
+          database,
+          timestamp: new Date().toISOString(),
+        },
+      });
+    }),
+  );
+
+  app.use(notFoundHandler);
+  app.use(errorHandler);
+
+  return app;
+}
