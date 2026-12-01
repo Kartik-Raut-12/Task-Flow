@@ -7,6 +7,7 @@ import { env } from './config/env.js';
 import { errorHandler } from './middlewares/error-handler.js';
 import { notFoundHandler } from './middlewares/not-found.js';
 import { tasksRouter } from './modules/tasks/task.routes.js';
+import { timeTrackingRouter } from './modules/time-tracking/time-tracking.routes.js';
 import { usersRouter } from './modules/users/user.routes.js';
 import { asyncHandler } from './utils/async-handler.js';
 
@@ -65,6 +66,7 @@ export function createApp() {
 
   app.use('/api/v1', usersRouter);
   app.use('/api/v1', tasksRouter);
+  app.use('/api/v1', timeTrackingRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

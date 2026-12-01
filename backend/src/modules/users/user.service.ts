@@ -31,7 +31,24 @@ function mapSettings(settings: {
   };
 }
 
+const provisionedUsers = new Map<string, string>();
+const MAX_PROVISION_CACHE = 5000;
+
+function rememberProvisionedUser(id: string, email: string): void {
+  if (provisionedUsers.size >= MAX_PROVISION_CACHE) {
+    const oldestKey = provisionedUsers.keys().next().value;
+    if (oldestKey) {
+      provisionedUsers.delete(oldestKey);
+    }
+  }
+  provisionedUsers.set(id, email);
+}
+
 export async function ensureUserProvisioned(authUser: VerifiedJwtUser): Promise<void> {
+  if (provisionedUsers.get(authUser.id) === authUser.email) {
+    return;
+  }
+
   const existing = await prisma.user.findUnique({
     where: { id: authUser.id },
     select: {
@@ -53,10 +70,12 @@ export async function ensureUserProvisioned(authUser: VerifiedJwtUser): Promise<
           },
         },
       });
+      rememberProvisionedUser(authUser.id, authUser.email);
       return;
     } catch (error) {
       // Handle concurrent first-login requests safely
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        rememberProvisionedUser(authUser.id, authUser.email);
         return;
       }
       throw error;
@@ -77,6 +96,8 @@ export async function ensureUserProvisioned(authUser: VerifiedJwtUser): Promise<
       create: { userId: authUser.id },
     });
   }
+
+  rememberProvisionedUser(authUser.id, authUser.email);
 }
 
 export async function getMyProfile(userId: string): Promise<UserProfileDto> {

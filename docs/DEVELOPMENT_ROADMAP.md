@@ -52,7 +52,7 @@ This document operationalizes the phases defined in [PROJECT_ROADMAP.md](../PROJ
   - Frontend task list, create/edit modal, status controls, delete confirmation
 - **Verification Gate:** Integration tests verify CRUD, invalid status rejection, soft-delete hiding, and cross-user isolation (`404`).
 
-## Phase 6 — Time Tracking (Critical)
+## Phase 6 — Time Tracking (Critical) ✅ *Completed*
 
 - **Scope:**
   - Backend `time-tracking` module (`POST /start`, `POST /stop`, `GET /active`) with transactional single-timer enforcement and `COMPLETED` task guard
