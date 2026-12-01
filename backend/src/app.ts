@@ -6,7 +6,10 @@ import { checkDatabaseConnection } from './config/database.js';
 import { env } from './config/env.js';
 import { errorHandler } from './middlewares/error-handler.js';
 import { notFoundHandler } from './middlewares/not-found.js';
+import { aiRouter } from './modules/ai/ai.routes.js';
+import { dashboardRouter } from './modules/dashboard/dashboard.routes.js';
 import { tasksRouter } from './modules/tasks/task.routes.js';
+import { timeLogsRouter } from './modules/time-logs/time-log.routes.js';
 import { timeTrackingRouter } from './modules/time-tracking/time-tracking.routes.js';
 import { usersRouter } from './modules/users/user.routes.js';
 import { asyncHandler } from './utils/async-handler.js';
@@ -67,6 +70,9 @@ export function createApp() {
   app.use('/api/v1', usersRouter);
   app.use('/api/v1', tasksRouter);
   app.use('/api/v1', timeTrackingRouter);
+  app.use('/api/v1', timeLogsRouter);
+  app.use('/api/v1', dashboardRouter);
+  app.use('/api/v1', aiRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

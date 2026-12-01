@@ -59,21 +59,21 @@ This document operationalizes the phases defined in [PROJECT_ROADMAP.md](../PROJ
   - Frontend persistent active-timer bar + task-row Start/Stop buttons + live 1-second counter derived from UTC `startedAt`
 - **Verification Gate:** Integration tests cover concurrent Start conflict (`409`), completed task rejection (`409`), pending -> in-progress auto-transition, and accurate server duration; browser refresh preserves running elapsed time.
 
-## Phase 7 — Time Logs
+## Phase 7 — Time Logs ✅ *Completed*
 
 - **Scope:**
   - Backend `time-logs` module (`GET`, `PATCH`, `DELETE`) with active-log immutability (`409`) and overlap detection (`409`)
   - Frontend time-log history view with date/task filtering and edit/delete modals
 - **Verification Gate:** Editing/deleting an active log fails with `409`; overlapping edit intervals fail with `409`; task totals reflect edits/deletions immediately.
 
-## Phase 8 — Dashboard & Daily Summary
+## Phase 8 — Dashboard & Daily Summary ✅ *Completed*
 
 - **Scope:**
   - Backend `dashboard` module (`GET /dashboard/daily`) with IANA timezone conversion and midnight session clipping
   - Frontend Daily Dashboard page showing tasks worked on today, total tracked time, goal progress, and pending/in-progress/completed counts
 - **Verification Gate:** Unit/integration tests verify midnight-crossing sessions and non-UTC timezones (e.g., `Asia/Kolkata`, `America/New_York`) attribute seconds to the exact local calendar day.
 
-## Phase 9 — AI Integration (Gemini)
+## Phase 9 — AI Integration (Gemini) ✅ *Completed*
 
 - **Scope:**
   - Backend `ai` module (`POST /ai/tasks/suggest`) using `@google/genai`, rate limiting, and `503` fallback
