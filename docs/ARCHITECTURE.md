@@ -24,7 +24,7 @@ The following Phase 0 decisions are locked and govern all subsequent implementat
 
 ```text
 +-----------------------------------+        HTTPS + Bearer JWT        +------------------------------------+
-|       Frontend SPA (Vercel)       | -------------------------------> |     Backend REST API (Render)      |
+|       Frontend SPA (Vercel)       | -------------------------------> | Backend REST API (Vercel API)      |
 | React + TypeScript + Vite         |                                  | Node.js + Express + TypeScript     |
 | Tailwind CSS + TanStack Query     | <------------------------------- | /api/v1/*                          |
 +-----------------------------------+           JSON Responses         +------------------------------------+
@@ -207,9 +207,9 @@ frontend/
 
 ### 6.4 Reminder Scheduling & In-App Notifications
 
-- Render free/starter instances may sleep during inactivity, which can delay an in-process `setInterval`. To keep in-app reminders reliable without adding a separate worker microservice:
-  1. **In-Process Sweeper:** When the Express server is awake, a lightweight interval (every 60 seconds) promotes due `PENDING` reminders (`remindAt <= now()`) into `Notification` records inside a database transaction (`status` -> `TRIGGERED`, `triggeredAt = now()`).
-  2. **Request-Time Sweeper:** `GET /api/v1/notifications` and `GET /api/v1/reminders` execute `promoteDueRemindersForUser(req.user.id)` before querying, guaranteeing missed reminders during server sleep are immediately materialized on the user's next poll or page load.
+- Because the backend runs on serverless functions (Vercel) in production (or an optional standalone Express process in local development), in-process intervals do not run between serverless requests. To keep in-app reminders reliable without adding a separate worker microservice:
+  1. **Request-Time Sweeper:** `GET /api/v1/notifications` and `GET /api/v1/reminders` execute `promoteDueReminders(req.user.id)` before querying, guaranteeing due reminders are materialized on the user's poll or page load.
+  2. **Local Process Sweeper:** When running the standalone HTTP server ([server.ts](../backend/src/server.ts)), an interval runs every 60 seconds to promote due `PENDING` reminders (`remindAt <= now()`) into `Notification` records (`status` -> `TRIGGERED`, `triggeredAt = now()`).
   3. **Idempotency:** Promotion updates `WHERE id = ... AND status = 'PENDING'` inside a transaction and `Notification.reminderId` carries a unique constraint, preventing duplicate notifications under concurrent sweeps.
 
 ### 6.5 AI Task Suggestion (`POST /api/v1/ai/tasks/suggest`)
@@ -226,7 +226,7 @@ frontend/
 - **HTTP Hardening:** `helmet()`, strict `cors({ origin: ALLOWED_ORIGINS })`, JSON body size limit (`100kb`), and `express-rate-limit` (stricter limits on `/ai/*`).
 - **Input Validation:** Every `params`, `query`, and `body` parsed through Zod before reaching controllers; unknown fields stripped or rejected.
 - **No Sensitive Logging:** Logger redacts `authorization`, `cookie`, and environment secrets.
-- **Health Check:** `GET /api/v1/health` verifies Express availability and optionally checks database connectivity (`prisma.$queryRaw\`SELECT 1\``) for Render health probes.
+- **Health Check:** `GET /api/v1/health` verifies Express availability and optionally checks database connectivity (`prisma.$queryRaw\`SELECT 1\``).
 
 ---
 
@@ -237,5 +237,5 @@ frontend/
 - **End-to-End Tests:** Playwright validating the complete journey (Register -> Login -> Create Task -> Start Timer -> Reload Browser -> Stop Timer -> View Time Logs -> Check Daily Summary -> Logout).
 - **Hosting:**
   - Frontend: **Vercel** (`VITE_API_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`)
-  - Backend: **Render** (`DATABASE_URL`, `DIRECT_URL`, `SUPABASE_URL`, `ALLOWED_ORIGINS`, `GEMINI_API_KEY`)
+  - Backend: **Vercel Serverless** (`DATABASE_URL`, `DIRECT_URL`, `SUPABASE_URL`, `SUPABASE_JWT_SECRET`, `ALLOWED_ORIGINS`, `GEMINI_API_KEY`)
   - Database & Auth: **Supabase** (PostgreSQL + Auth redirect URLs configured for Vercel origin)

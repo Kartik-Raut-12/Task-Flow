@@ -34,10 +34,10 @@ This document operationalizes the phases defined in [PROJECT_ROADMAP.md](../PROJ
 ## Phase 3 — Authentication & User Isolation ✅ *Completed*
 
 - **Scope:**
-  - Configure Supabase Auth in frontend (`supabase.ts`, `AuthContext`, Login/Signup pages, `ProtectedRoute`)
-  - Implement Express `authenticate` middleware (JWT verification + `ensureUserProvisioned`)
+  - Configure Supabase Auth in frontend (`supabase.ts`, `AuthContext`, Login/Signup pages with password visibility toggle and duplicate-email signup protection, `ProtectedRoute`)
+  - Implement Express `authenticate` middleware (JWT verification + `ensureUserProvisioned` with normalized email uniqueness checks)
   - Implement `users` module (`GET/PATCH /users/me`, `GET/PATCH /settings`)
-- **Verification Gate:** Unauthenticated requests return `401`; expired/forged tokens return `401`; valid Supabase user auto-provisions `User` + `UserSettings` once; `User A` cannot access `User B` data.
+- **Verification Gate:** Unauthenticated requests return `401`; expired/forged tokens return `401`; valid Supabase user auto-provisions `User` + `UserSettings` once; duplicate-email signups are rejected cleanly; `User A` cannot access `User B` data.
 
 ## Phase 4 — Frontend Foundation ✅ *Completed*
 
@@ -96,12 +96,19 @@ This document operationalizes the phases defined in [PROJECT_ROADMAP.md](../PROJ
 
 ## Phase 12 — Testing & QA ✅ *Completed*
 
-- **Scope:** Full backend unit/Supertest suite, frontend RTL tests, Playwright E2E suite (register -> login -> task -> start timer -> refresh -> stop timer -> time logs -> daily summary -> logout), security & responsive audit.
+- **Scope:** Full backend unit/Supertest suite (including Vercel serverless entrypoint health test and duplicate-email guards), frontend RTL tests (landing page, duplicate-email signup protection, password eye toggle, tasks/timer/logs/analytics/reminders), Playwright E2E suite (landing page -> login -> task -> start timer -> refresh -> stop timer -> time logs -> daily summary -> logout), security & responsive audit.
 - **Verification Gate:** All Vitest, Supertest, and Playwright suites pass cleanly.
 
-## Phase 13 & 14 — Deployment & Final Delivery *(Configs & Docs Ready)*
+## Phase 13 — SaaS Landing Page & Public Routing ✅ *Completed*
 
 - **Scope:**
-  - Deployment configs added ([render.yaml](../render.yaml), [frontend/vercel.json](../frontend/vercel.json), [DEPLOYMENT.md](./DEPLOYMENT.md))
+  - Build modular light-themed SaaS landing page (`frontend/src/features/landing/`) at public route `/` with Navbar, Hero with interactive timer/dashboard preview, 6 Feature cards, interactive Product Preview, How It Works, Benefits, FAQ accordion, Final CTA, and Footer
+  - Route authenticated dashboard to `/dashboard` and connect landing CTAs to existing `/login`, `/signup`, and `/dashboard` routes
+- **Verification Gate:** Landing page renders cleanly across mobile, tablet, and desktop; RTL and E2E suites verify `/`, `/login`, `/signup`, and `/dashboard` guards.
+
+## Phase 14 — Deployment & Final Delivery *(Configs & Docs Ready)*
+
+- **Scope:**
+  - Vercel deployment configs added ([backend/vercel.json](../backend/vercel.json), [backend/api/index.ts](../backend/api/index.ts), [frontend/vercel.json](../frontend/vercel.json), [DEPLOYMENT.md](./DEPLOYMENT.md)) with Supabase PostgreSQL + Auth
   - Comprehensive [README.md](../README.md) with architecture diagram, setup guide, env vars, testing, and deployment steps
-  - Remaining user step: provision Render/Vercel services with production env vars, update Supabase Auth redirect URLs, and add the live Vercel URL to [README.md](../README.md)
+  - Remaining user step: provision Vercel backend & frontend projects with production env vars, update Supabase Auth redirect URLs, and add the live Vercel URL to [README.md](../README.md)

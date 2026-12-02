@@ -27,7 +27,7 @@ Task-Flow is a full-stack productivity application where authenticated users man
 | **Database & ORM** | Supabase PostgreSQL, Prisma ORM |
 | **Authentication** | Supabase Auth |
 | **Testing** | Vitest, Supertest, React Testing Library, Playwright |
-| **Deployment** | Vercel (Frontend), Render (Backend), Supabase (DB + Auth) |
+| **Deployment** | Vercel (Frontend & Backend Serverless API), Supabase (DB + Auth) |
 
 ---
 
@@ -36,7 +36,7 @@ Task-Flow is a full-stack productivity application where authenticated users man
 ```mermaid
 flowchart LR
   UI["React + Vite SPA (Vercel)"] -->|Signup / Login / Refresh| Auth["Supabase Auth"]
-  UI -->|HTTPS + Bearer JWT /api/v1/*| API["Express + TypeScript API (Render)"]
+  UI -->|HTTPS + Bearer JWT /api/v1/*| API["Express + TypeScript API (Vercel)"]
   API -->|Verifies JWT via JWKS / Secret| Auth
   API -->|Prisma ORM| DB["Supabase PostgreSQL"]
   API -->|POST /ai/tasks/suggest| AI["Google Gemini API"]
@@ -165,8 +165,8 @@ npm run test:e2e
 
 ## Deployment Summary
 
-Pre-configured deployment templates are included in the repository:
-- **Backend (Render):** [render.yaml](./render.yaml) configures `rootDir: backend`, `prisma generate`, `prisma migrate deploy`, and health checks at `/api/v1/health`.
+Pre-configured Vercel deployment files are included in the repository:
+- **Backend (Vercel Serverless):** [backend/vercel.json](./backend/vercel.json) and [backend/api/index.ts](./backend/api/index.ts) configure the Express API (`rootDir: backend`) with `prisma generate` and route rewrites to `/api`.
 - **Frontend (Vercel):** [frontend/vercel.json](./frontend/vercel.json) configures SPA client-side route rewrites to `/index.html`.
 
 Follow [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md) for the exact step-by-step production checklist (Supabase Auth redirect URLs, CORS origins, and post-deploy smoke tests).

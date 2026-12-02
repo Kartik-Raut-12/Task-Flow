@@ -32,8 +32,9 @@ We'll divide features into functional modules.
 
 | Module          | Features                                        |
 | --------------- | ----------------------------------------------- |
-| Authentication  | Signup, login, logout, session persistence      |
-| Dashboard       | Overview, productivity metrics, recent activity |
+| Landing Page    | Public `/` product showcase, interactive preview, FAQ, auth CTAs |
+| Authentication  | Signup, login, logout, session persistence, duplicate-email guard, password visibility toggle |
+| Dashboard       | `/dashboard` overview, productivity metrics, recent activity |
 | Task management | Create, view, edit, delete, status management   |
 | AI assistance   | Generate task titles and descriptions           |
 | Time tracking   | Start, stop, live timer, session history        |
@@ -388,6 +389,7 @@ frontend/
 │   │   └── common/
 │   │
 │   ├── features/
+│   │   ├── landing/
 │   │   ├── auth/
 │   │   ├── dashboard/
 │   │   ├── tasks/
@@ -676,16 +678,17 @@ We will not ask Antigravity to build the entire application in one prompt. We'll
     - Security testing.
     - Timer edge-case testing.
     - Cross-device UI testing.
-14. **Phase 13 — Deployment**
-    - Deploy frontend.
-    - Deploy backend.
-    - Configure production database.
-    - Configure environment variables.
-    - Apply database migrations.
-    - Configure Supabase Auth URLs.
-    - Test production APIs.
-15. **Phase 14 — Final documentation and delivery**
-    - Complete README.
+14. **Phase 13 — SaaS Landing Page & Public Routing** *(Completed)*
+    - Public landing page at `/` with Hero, Features, Product Preview, How It Works, Benefits, FAQ, CTA, and Footer.
+    - Move protected Dashboard to `/dashboard` and wire auth CTAs cleanly.
+15. **Phase 14 — Deployment (Vercel Frontend & Backend Serverless + Supabase)**
+    - Deploy frontend SPA on Vercel (`frontend/vercel.json`).
+    - Deploy backend Express API as a Vercel serverless function (`backend/api/index.ts`, `backend/vercel.json`).
+    - Configure production Supabase PostgreSQL (pooled + direct URLs) and migrations.
+    - Configure environment variables and Supabase Auth redirect URLs.
+    - Test production APIs and full end-to-end flow.
+16. **Phase 15 — Final documentation and delivery**
+    - Complete README and deployment guide.
     - Add screenshots.
     - Add architecture diagram.
     - Document API endpoints.
@@ -785,27 +788,19 @@ This is more valuable than testing individual buttons alone.
 
 # **12. Deployment strategy**
 
-I recommend a simple deployment architecture.
+I recommend a unified **Vercel + Supabase** deployment architecture.
 
-[How to Use Vercel - Getting Started Guide (2026) | Delv](https://images.openai.com/static-rsc-4/II9DBEprjDf0_Y2RIUGxgZ4bjOULzr-2p-vKNBRgqy7HlRqGOMqEpPcOwUNksEJ5cF_VNDkA9VOZEQMGM7tEd68wU6Qq1Ie8oBMWk56TuhpHeXCmYhRbaAIW1gPry2H2caHr25d3R9XsGDeBbGjL3gVZdw_ZqTY_kipySshbK7A?purpose=inline)
+**Frontend — Vercel (React + Vite SPA)**
 
-**Frontend — Vercel**
+React + Vite production build configured via `frontend/vercel.json`
 
-React + Vite production build
+**Backend — Vercel Serverless (Node.js + Express API)**
 
-[Render (@render) on X](https://images.openai.com/static-rsc-4/wKuBY_zcf64ttGPyESpBDG-V490Hn_TYZxef8XfyIUzvVCvdQyPD3EOTN6TNBbfYxIQ4IqkuHN6S_Ny9KtN4LIRg8rb3ree1I49ipCrdmd6lynxIH_G3140PVipKe6t0NvzUKa1w-j4U-mWqY4kQHDgFUpmkdb54QobER7rsyw8?purpose=inline)
-
-**Backend — Render**
-
-Node.js + Express API server
-
-[Vercel: Qué es, cómo funciona y para qué sirve en Vibe Coding](https://images.openai.com/static-rsc-4/aK3jlgb5koW8jvp9csdHApJIyRVc7aIX0rGbUfl1r9wb0KL55TAHB71QfhKpLr9GNeYQdC_B-MBye4IOKTJhH_gCEoYBCeA29ZRUVe_V3yW0wmgIhOtq2Pcjnytlmxl7ngmFU8NKi2N7g4kqGGHoVlZkXMiwo3gqsWgztUr7TYw?purpose=inline)
+Express modular monolith exposed via `backend/api/index.ts` and `backend/vercel.json`
 
 **Database and Auth — Supabase**
 
-PostgreSQL database + Supabase Auth
-
-[Microsoft to acquire GitHub - AfterDawn](https://images.openai.com/static-rsc-4/-lb_iogiq5zXHpBnKDc8Lb24rsScaXiGkVPIhVqUjQLdgxvGSpw0LfxuG6m40ULo4Sw34iEPG3NhT0rLde4Nu301igEbmVt05UxDGMXCRON1uH7CZlh5oyG5qUhVJte8wnHKTNXHRw5gC9Apys_o0H9sBkJA7teAuSAAtkxZktY?purpose=inline)
+PostgreSQL database (Transaction Pooler for serverless + Direct URL for migrations) + Supabase Auth
 
 **Source control — GitHub**
 
@@ -813,17 +808,13 @@ Source code and version history
 
 ### **Production deployment considerations**
 
-- Frontend and backend will have separate environment configurations.
-- Backend CORS will allow only approved frontend origins.
-- Production secrets will be configured through hosting environment settings.
-- Prisma migrations will be applied through a controlled deployment step.
-- Supabase Auth redirect URLs will be configured for production.
-- We will add a backend health-check endpoint.
-- We will test the deployed application, not just the local version.
-
-For reminders, we'll use a scheduled backend job or managed scheduler. We won't introduce a separate microservice just for notifications.
-
-One important consideration: the backend hosting plan must support reliable scheduled execution if we want reminders to be delivered on time.
+- Frontend and backend have separate Vercel projects (`Root Directory: frontend` and `Root Directory: backend`) and separate environment configurations.
+- Backend CORS allows only approved frontend origins (`ALLOWED_ORIGINS`).
+- Production secrets are configured through Vercel project environment variables.
+- Prisma Client generates during build (`prisma generate`) and migrations are applied via `prisma migrate deploy` against `DIRECT_URL`.
+- Supabase Auth Site URL and redirect URLs are configured for the live Vercel frontend domain.
+- Backend exposes `GET /api/v1/health` for deployment verification.
+- Reminders promote on request (`GET /api/v1/notifications`, `GET /api/v1/reminders`) as well as via the local interval sweeper, keeping in-app notifications reliable on serverless without a separate worker microservice.
 
 # **13. Git workflow and documentation**
 
@@ -917,7 +908,7 @@ These are my recommended defaults:
 | API validation        | Zod                             | Consistent request validation              |
 | Frontend server state | TanStack Query                  | Caching and synchronization                |
 | Testing               | Vitest + Supertest + Playwright | Covers backend, frontend and user journeys |
-| Deployment            | Vercel + Render + Supabase      | Straightforward hosting                    |
+| Deployment            | Vercel + Supabase               | Unified serverless API + SPA hosting       |
 
 ## **15. Decisions approved for implementation**
 
