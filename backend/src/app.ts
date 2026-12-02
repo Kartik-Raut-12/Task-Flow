@@ -1,7 +1,7 @@
 import cors from 'cors';
 import express from 'express';
-import rateLimit from 'express-rate-limit';
-import helmet from 'helmet';
+import * as rateLimitModule from 'express-rate-limit';
+import * as helmetModule from 'helmet';
 import { checkDatabaseConnection } from './config/database.js';
 import { env } from './config/env.js';
 import { errorHandler } from './middlewares/error-handler.js';
@@ -16,6 +16,10 @@ import { timeLogsRouter } from './modules/time-logs/time-log.routes.js';
 import { timeTrackingRouter } from './modules/time-tracking/time-tracking.routes.js';
 import { usersRouter } from './modules/users/user.routes.js';
 import { asyncHandler } from './utils/async-handler.js';
+import { resolveModuleDefault } from './utils/resolve-default.js';
+
+const helmet = resolveModuleDefault(helmetModule);
+const rateLimit = resolveModuleDefault(rateLimitModule);
 
 export function createApp() {
   const app = express();
