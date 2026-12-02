@@ -1,7 +1,6 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
-import vercelHandler from '../../api/index.js';
-import { createApp } from '../../src/app.js';
+import defaultApp, { createApp } from '../../src/app.js';
 
 describe('Health & Error Handling', () => {
   const app = createApp();
@@ -15,8 +14,8 @@ describe('Health & Error Handling', () => {
     expect(typeof res.body.data.timestamp).toBe('string');
   });
 
-  it('Vercel serverless entrypoint handles GET /api/v1/health', async () => {
-    const res = await request(vercelHandler).get('/api/v1/health');
+  it('default Express export for Vercel handles GET /api/v1/health', async () => {
+    const res = await request(defaultApp).get('/api/v1/health');
 
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);

@@ -166,7 +166,7 @@ npm run test:e2e
 ## Deployment Summary
 
 Pre-configured Vercel deployment files are included in the repository:
-- **Backend (Vercel Serverless):** [backend/vercel.json](./backend/vercel.json) and [backend/api/index.ts](./backend/api/index.ts) configure the Express API (`rootDir: backend`) with `prisma generate` and route rewrites to `/api`.
+- **Backend (Vercel Express):** [backend/vercel.json](./backend/vercel.json) and [backend/src/app.ts](./backend/src/app.ts) configure the Express API (`rootDir: backend`) with `prisma generate` and native Vercel Express routing.
 - **Frontend (Vercel):** [frontend/vercel.json](./frontend/vercel.json) configures SPA client-side route rewrites to `/index.html`.
 
 Follow [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md) for the exact step-by-step production checklist (Supabase Auth redirect URLs, CORS origins, and post-deploy smoke tests).

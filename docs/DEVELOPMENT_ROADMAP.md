@@ -109,6 +109,6 @@ This document operationalizes the phases defined in [PROJECT_ROADMAP.md](../PROJ
 ## Phase 14 — Deployment & Final Delivery *(Configs & Docs Ready)*
 
 - **Scope:**
-  - Vercel deployment configs added ([backend/vercel.json](../backend/vercel.json), [backend/api/index.ts](../backend/api/index.ts), [frontend/vercel.json](../frontend/vercel.json), [DEPLOYMENT.md](./DEPLOYMENT.md)) with Supabase PostgreSQL + Auth
+  - Vercel deployment configs added ([backend/vercel.json](../backend/vercel.json), [backend/src/app.ts](../backend/src/app.ts), [frontend/vercel.json](../frontend/vercel.json), [DEPLOYMENT.md](./DEPLOYMENT.md)) with Supabase PostgreSQL + Auth
   - Comprehensive [README.md](../README.md) with architecture diagram, setup guide, env vars, testing, and deployment steps
   - Remaining user step: provision Vercel backend & frontend projects with production env vars, update Supabase Auth redirect URLs, and add the live Vercel URL to [README.md](../README.md)

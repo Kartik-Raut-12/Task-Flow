@@ -8,7 +8,7 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint src api tests",
+    "lint": "eslint src tests",
     "test": "vitest run",
     "postinstall": "prisma generate",
     "db:generate": "prisma generate",

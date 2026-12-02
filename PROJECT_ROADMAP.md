@@ -683,7 +683,7 @@ We will not ask Antigravity to build the entire application in one prompt. We'll
     - Move protected Dashboard to `/dashboard` and wire auth CTAs cleanly.
 15. **Phase 14 — Deployment (Vercel Frontend & Backend Serverless + Supabase)**
     - Deploy frontend SPA on Vercel (`frontend/vercel.json`).
-    - Deploy backend Express API as a Vercel serverless function (`backend/api/index.ts`, `backend/vercel.json`).
+    - Deploy backend Express API on Vercel ([backend/src/app.ts](./backend/src/app.ts), `backend/vercel.json`).
     - Configure production Supabase PostgreSQL (pooled + direct URLs) and migrations.
     - Configure environment variables and Supabase Auth redirect URLs.
     - Test production APIs and full end-to-end flow.
@@ -796,7 +796,7 @@ React + Vite production build configured via `frontend/vercel.json`
 
 **Backend — Vercel Serverless (Node.js + Express API)**
 
-Express modular monolith exposed via `backend/api/index.ts` and `backend/vercel.json`
+Express modular monolith exported cleanly for Vercel via `backend/src/app.ts` and `backend/vercel.json`
 
 **Database and Auth — Supabase**
 
