@@ -13,7 +13,7 @@ import { useAuth } from '../../features/auth/auth-context';
 import { cn } from '../../lib/utils';
 
 export const NAV_ITEMS = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
+  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/tasks', label: 'Tasks', icon: CheckSquare, end: false },
   { to: '/time-logs', label: 'Time Logs', icon: History, end: false },
   { to: '/analytics', label: 'Analytics', icon: BarChart3, end: false },

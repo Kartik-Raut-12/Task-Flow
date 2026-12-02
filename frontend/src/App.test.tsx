@@ -32,7 +32,7 @@ function makeMockAuth(): AuthContextValue {
 }
 
 describe('App routing, auth guards, and AppShell navigation', () => {
-  it('redirects unauthenticated visitors from / to /login', async () => {
+  it('renders public LandingPage at / for unauthenticated visitors', async () => {
     const testQueryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -40,6 +40,26 @@ describe('App routing, auth guards, and AppShell navigation', () => {
     render(
       <QueryClientProvider client={testQueryClient}>
         <MemoryRouter initialEntries={['/']}>
+          <AuthProvider>
+            <App />
+          </AuthProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(
+      await screen.findByRole('heading', { name: /Take Control of Your Time/i }),
+    ).toBeInTheDocument();
+  });
+
+  it('redirects unauthenticated visitors from /dashboard to /login', async () => {
+    const testQueryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    render(
+      <QueryClientProvider client={testQueryClient}>
+        <MemoryRouter initialEntries={['/dashboard']}>
           <AuthProvider>
             <App />
           </AuthProvider>
@@ -79,7 +99,7 @@ describe('App routing, auth guards, and AppShell navigation', () => {
 
     render(
       <QueryClientProvider client={testQueryClient}>
-        <MemoryRouter initialEntries={['/']}>
+        <MemoryRouter initialEntries={['/dashboard']}>
           <AuthContext.Provider value={makeMockAuth()}>
             <App />
           </AuthContext.Provider>
@@ -111,7 +131,7 @@ describe('App routing, auth guards, and AppShell navigation', () => {
 
     render(
       <QueryClientProvider client={testQueryClient}>
-        <MemoryRouter initialEntries={['/']}>
+        <MemoryRouter initialEntries={['/dashboard']}>
           <AuthContext.Provider value={makeMockAuth()}>
             <App />
           </AuthContext.Provider>

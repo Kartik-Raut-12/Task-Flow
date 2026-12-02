@@ -323,8 +323,12 @@ test('complete task-flow user journey: login, create task, start/reload/stop tim
     await route.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true,"data":{}}' });
   });
 
-  // 1. Login
-  await page.goto('/login');
+  // 1. Visit public landing page and navigate to Login
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: /Take Control of Your Time/i })).toBeVisible();
+  await page.getByRole('link', { name: 'Log In' }).click();
+  await expect(page).toHaveURL(/\/login$/);
+
   await page.getByLabel('Email').fill(userEmail);
   await page.getByLabel('Password').fill('password123');
   await page.getByRole('button', { name: 'Sign in' }).click();
