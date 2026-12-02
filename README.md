@@ -2,19 +2,21 @@
 
 Task-Flow is a full-stack productivity application where authenticated users manage tasks, track live work sessions with a persistent timer, review and adjust time logs, inspect timezone-aware daily and weekly productivity summaries, receive in-app task reminders, and optionally refine rough task notes using Google Gemini AI.
 
-> **Live Demo:** *Add your deployed Vercel frontend URL here once deployed (see [Deployment Guide](./docs/DEPLOYMENT.md)).*
+> **Live App:** https://taskflow-app-workspace.vercel.app  
+> **API Health Check:** https://task-flow-api-server.vercel.app/api/v1/health
 
 ---
 
 ## Key Features
 
-- **Authentication & Data Isolation:** Secure signup, login, logout, and JWT session persistence via Supabase Auth, verified independently by the Express API (`req.user.id` scoping across every endpoint).
+- **Public SaaS Landing Page (`/`):** Product overview, interactive workspace preview, workflow guide, benefits, FAQ accordion, and direct entry to `/login`, `/signup`, and `/dashboard`.
+- **Authentication & Data Isolation:** Secure signup, login, logout, password visibility toggle, duplicate-email signup protection, and JWT session persistence via Supabase Auth, verified independently by the Express API (`req.user.id` scoping across every endpoint).
 - **Task Management:** Create, filter, search, sort, paginate, edit, soft-delete, and transition task statuses (`PENDING`, `IN_PROGRESS`, `COMPLETED`).
 - **AI Task Assistant *(Optional)*:** Convert natural-language notes (e.g., `"follow up with designer"`) into a structured title and description via server-side Gemini API before saving.
 - **Real-Time Time Tracking:** One active timer per user enforced both transactionally and via a PostgreSQL partial unique index (`time_logs_one_active_per_user_idx`). Elapsed time is derived from UTC database timestamps (`startedAt`), surviving browser refreshes and server restarts.
 - **Time Logs:** View session history, filter by task or date range, edit completed intervals (with overlap detection and active-session immutability), and delete completed sessions.
 - **Daily Dashboard & Weekly Analytics:** Timezone-aware (`UserSettings.timezone`) daily summaries and 7-day / 30-day Recharts visualizations with midnight-crossing session clipping.
-- **Reminders & In-App Notifications:** Schedule task reminders promoted into in-app notifications via both a 60-second background sweeper and request-time promotion, with unread badge and mark-read actions.
+- **Reminders & In-App Notifications:** Schedule task reminders promoted into in-app notifications via request-time promotion (serverless/Vercel) and a 60-second background sweeper (local server), with unread badge and mark-read actions.
 
 ---
 
@@ -46,6 +48,7 @@ flowchart LR
 - **Database Schema:** Six core models (`User`, `UserSettings`, `Task`, `TimeLog`, `Reminder`, `Notification`) with soft deletes on `Task`, UTC `TIMESTAMPTZ` columns, and PostgreSQL check constraints.
 
 For deeper technical details, refer to:
+- [PROJECT_ROADMAP.md](./PROJECT_ROADMAP.md)
 - [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)
 - [docs/DATABASE_SCHEMA.md](./docs/DATABASE_SCHEMA.md)
 - [docs/API_DOCUMENTATION.md](./docs/API_DOCUMENTATION.md)
@@ -65,7 +68,7 @@ For deeper technical details, refer to:
 ### 1. Clone and Install Dependencies
 
 ```bash
-git clone <your-repo-url>
+git clone https://github.com/Kartik-Raut-12/Task-Flow.git
 cd Task-Flow
 
 # Install backend dependencies
