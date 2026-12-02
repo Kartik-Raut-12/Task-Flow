@@ -59,7 +59,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!supabase) {
       throw new Error('Supabase Auth is not configured');
     }
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const normalizedEmail = email.trim().toLowerCase();
+    const { error } = await supabase.auth.signInWithPassword({
+      email: normalizedEmail,
+      password,
+    });
     if (error) {
       throw error;
     }
@@ -73,16 +77,44 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!supabase) {
       throw new Error('Supabase Auth is not configured');
     }
+    const normalizedEmail = params.email.trim().toLowerCase();
     const { data, error } = await supabase.auth.signUp({
-      email: params.email,
+      email: normalizedEmail,
       password: params.password,
       options: {
         data: params.name ? { full_name: params.name } : undefined,
       },
     });
     if (error) {
+      if (
+        error.code === 'user_already_exists' ||
+        /already registered|already exists/i.test(error.message)
+      ) {
+        throw new Error('An account with this email already exists. Please sign in instead.');
+      }
       throw error;
     }
+
+    // Supabase masks duplicate confirmed signups with an obfuscated user (identities: [])
+    if (Array.isArray(data.user?.identities) && data.user.identities.length === 0) {
+      throw new Error('An account with this email already exists. Please sign in instead.');
+    }
+
+    // If an unconfirmed user re-submits signup later, Supabase reuses the record without a session
+    if (!data.session && data.user?.created_at && data.user?.confirmation_sent_at) {
+      const createdAtMs = Date.parse(data.user.created_at);
+      const confirmationSentMs = Date.parse(data.user.confirmation_sent_at);
+      if (
+        Number.isFinite(createdAtMs) &&
+        Number.isFinite(confirmationSentMs) &&
+        confirmationSentMs - createdAtMs > 5000
+      ) {
+        throw new Error(
+          'An account with this email already exists and is awaiting confirmation. Please check your inbox or sign in.',
+        );
+      }
+    }
+
     return { needsEmailConfirmation: !data.session };
   }
 

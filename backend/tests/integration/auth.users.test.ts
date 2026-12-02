@@ -169,4 +169,20 @@ describe.skipIf(!canRunLiveAuthTests)('Authentication & User Isolation', () => {
     expect(getARes.body.data.name).toBe(userA.name);
     expect(getARes.body.data.settings.timezone).toBe('Asia/Kolkata');
   });
+
+  it('rejects provisioning a second account id with the same email regardless of casing', async () => {
+    const duplicateToken = await signTestJwt({
+      id: randomUUID(),
+      email: userA.email.toUpperCase(),
+      name: 'Duplicate User',
+    });
+
+    const res = await request(app)
+      .get('/api/v1/users/me')
+      .set('Authorization', `Bearer ${duplicateToken}`);
+
+    expect(res.status).toBe(409);
+    expect(res.body.success).toBe(false);
+    expect(res.body.error.code).toBe('EMAIL_ALREADY_EXISTS');
+  });
 });

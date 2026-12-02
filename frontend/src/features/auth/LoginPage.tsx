@@ -9,7 +9,7 @@ import { Button, Input } from '../../components/ui';
 import { useAuth } from './auth-context';
 
 const loginSchema = z.object({
-  email: z.string().trim().email('Enter a valid email address'),
+  email: z.string().trim().toLowerCase().email('Enter a valid email address'),
   password: z.string().min(6, 'Password must be at least 6 characters'),
 });
 
@@ -21,7 +21,8 @@ export function LoginPage() {
   const location = useLocation();
   const [serverError, setServerError] = useState<string | null>(null);
 
-  const from = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname || '/';
+  const from =
+    (location.state as { from?: { pathname?: string } } | null)?.from?.pathname || '/dashboard';
 
   const {
     register,

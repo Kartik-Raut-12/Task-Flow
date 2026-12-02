@@ -10,7 +10,7 @@ import { useAuth } from './auth-context';
 
 const signupSchema = z.object({
   name: z.string().trim().min(1, 'Name is required').max(100),
-  email: z.string().trim().email('Enter a valid email address'),
+  email: z.string().trim().toLowerCase().email('Enter a valid email address'),
   password: z.string().min(6, 'Password must be at least 6 characters'),
 });
 
@@ -37,7 +37,7 @@ export function SignupPage() {
       if (result.needsEmailConfirmation) {
         setConfirmationSent(true);
       } else {
-        navigate('/', { replace: true });
+        navigate('/dashboard', { replace: true });
       }
     } catch (error) {
       setServerError(error instanceof Error ? error.message : 'Unable to create account');

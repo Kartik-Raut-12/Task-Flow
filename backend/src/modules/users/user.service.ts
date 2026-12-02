@@ -45,7 +45,9 @@ function rememberProvisionedUser(id: string, email: string): void {
 }
 
 export async function ensureUserProvisioned(authUser: VerifiedJwtUser): Promise<void> {
-  if (provisionedUsers.get(authUser.id) === authUser.email) {
+  const normalizedEmail = authUser.email.trim().toLowerCase();
+
+  if (provisionedUsers.get(authUser.id) === normalizedEmail) {
     return;
   }
 
@@ -59,34 +61,60 @@ export async function ensureUserProvisioned(authUser: VerifiedJwtUser): Promise<
   });
 
   if (!existing) {
+    const duplicateEmailUser = await prisma.user.findFirst({
+      where: {
+        email: { equals: normalizedEmail, mode: 'insensitive' },
+        id: { not: authUser.id },
+      },
+      select: { id: true },
+    });
+
+    if (duplicateEmailUser) {
+      throw new AppError(409, 'EMAIL_ALREADY_EXISTS', 'An account with this email already exists');
+    }
+
     try {
       await prisma.user.create({
         data: {
           id: authUser.id,
-          email: authUser.email,
+          email: normalizedEmail,
           name: authUser.name ?? null,
           settings: {
             create: {},
           },
         },
       });
-      rememberProvisionedUser(authUser.id, authUser.email);
+      rememberProvisionedUser(authUser.id, normalizedEmail);
       return;
     } catch (error) {
-      // Handle concurrent first-login requests safely
+      // Handle concurrent first-login requests safely for the same user id
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-        rememberProvisionedUser(authUser.id, authUser.email);
-        return;
+        const createdByConcurrentRequest = await prisma.user.findUnique({
+          where: { id: authUser.id },
+          select: { id: true },
+        });
+        if (createdByConcurrentRequest) {
+          rememberProvisionedUser(authUser.id, normalizedEmail);
+          return;
+        }
+        throw new AppError(409, 'EMAIL_ALREADY_EXISTS', 'An account with this email already exists');
       }
       throw error;
     }
   }
 
-  if (existing.email !== authUser.email) {
-    await prisma.user.update({
-      where: { id: authUser.id },
-      data: { email: authUser.email },
-    });
+  if (existing.email !== normalizedEmail) {
+    try {
+      await prisma.user.update({
+        where: { id: authUser.id },
+        data: { email: normalizedEmail },
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new AppError(409, 'EMAIL_ALREADY_EXISTS', 'An account with this email already exists');
+      }
+      throw error;
+    }
   }
 
   if (!existing.settings) {
@@ -97,7 +125,7 @@ export async function ensureUserProvisioned(authUser: VerifiedJwtUser): Promise<
     });
   }
 
-  rememberProvisionedUser(authUser.id, authUser.email);
+  rememberProvisionedUser(authUser.id, normalizedEmail);
 }
 
 export async function getMyProfile(userId: string): Promise<UserProfileDto> {
