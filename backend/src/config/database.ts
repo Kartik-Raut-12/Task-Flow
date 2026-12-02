@@ -11,9 +11,7 @@ export const prisma =
     log: env.NODE_ENV === 'development' ? ['warn', 'error'] : ['error'],
   });
 
-if (env.NODE_ENV !== 'production') {
-  globalForPrisma.prisma = prisma;
-}
+globalForPrisma.prisma = prisma;
 
 export async function checkDatabaseConnection(): Promise<'connected' | 'not_configured' | 'disconnected'> {
   if (!env.DATABASE_URL) {
