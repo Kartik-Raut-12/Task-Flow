@@ -32,7 +32,7 @@ import type {
 } from '../types/api';
 import { supabase } from './supabase';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || '/api/v1';
+const API_BASE_URL = (import.meta.env.VITE_API_URL || '/api/v1').trim().replace(/\/+$/, '');
 
 export interface ApiSuccessResponse<T, M = Record<string, unknown>> {
   success: true;
@@ -93,7 +93,9 @@ async function executeFetch(path: string, init: RequestInit | undefined, token: 
     headers.set('Authorization', `Bearer ${token}`);
   }
 
-  return fetch(`${API_BASE_URL}${path}`, {
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+
+  return fetch(`${API_BASE_URL}${normalizedPath}`, {
     ...init,
     headers,
   });
