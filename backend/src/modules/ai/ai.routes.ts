@@ -1,12 +1,9 @@
 import { Router } from 'express';
-import * as rateLimitModule from 'express-rate-limit';
+import rateLimit from 'express-rate-limit';
 import { authenticate } from '../../middlewares/authenticate.js';
 import { validate } from '../../middlewares/validate.js';
-import { resolveModuleDefault } from '../../utils/resolve-default.js';
 import { suggestTaskHandler } from './ai.controller.js';
 import { suggestTaskSchema } from './ai.validation.js';
-
-const rateLimit = resolveModuleDefault(rateLimitModule);
 
 const aiRateLimiter = rateLimit({
   windowMs: 60 * 1000,

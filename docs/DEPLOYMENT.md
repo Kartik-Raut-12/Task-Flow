@@ -21,13 +21,13 @@ This checklist walks through deploying **Task-Flow** across **Supabase** (Postgr
 
 ## 2. Backend API (Vercel Express Backend)
 
-[backend/vercel.json](../backend/vercel.json) and the default Express export in [backend/src/app.ts](../backend/src/app.ts) configure Vercel's native Express backend deployment.
+[backend/vercel.json](../backend/vercel.json) builds TypeScript (`dist/app.js`) and [backend/app.mjs](../backend/app.mjs) exposes the compiled Express application for Vercel without re-typechecking raw `.ts` source under different compiler defaults.
 
 1. Create a new project in **Vercel** connected to your GitHub repository.
 2. Set **Root Directory** to `backend`.
 3. Confirm settings (auto-picked up from [backend/vercel.json](../backend/vercel.json)):
    - **Framework Preset:** Express
-   - **Build Command:** `npx prisma generate && npm run typecheck`
+   - **Build Command:** `npx prisma generate && npm run build`
 4. Configure **Environment Variables** in this backend Vercel project:
    - `NODE_ENV=production`
    - `ALLOWED_ORIGINS=https://your-frontend-domain.vercel.app`
